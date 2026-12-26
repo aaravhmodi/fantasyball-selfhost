@@ -1,62 +1,122 @@
-# fantasyball
+<div align="center">
 
-An agent for your Yahoo fantasy basketball team (9-category, head-to-head). Every morning it reads the league, works out which moves would win more categories, and sends you a short to-do list. It never adds, drops or trades on its own.
+<img src="docs/logo.svg" width="76" alt="">
 
-![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square) ![Python](https://img.shields.io/badge/python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)
+# Fantasyball
 
-![Dashboard with win chances by category and the best add](docs/fantasyball.png)
+**A morning to-do list for your fantasy basketball team.**
 
-<sub>Made-up league and players.</sub>
+It reads your Yahoo league (9-category, head-to-head) and works out which moves win more categories.<br>It never adds, drops or trades on its own.
+
+![Python 3.11+](https://img.shields.io/badge/Python_3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
+![OpenAI: about half a cent a day](https://img.shields.io/badge/OpenAI%3A_about_half_a_cent_a_day-412991?style=flat-square)
+![Yahoo: you make the moves](https://img.shields.io/badge/Yahoo%3A_you_make_the_moves-6001D2?style=flat-square)
+![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)
+
+[What it does](#what-it-does) · [Set it up](#set-it-up) · [Run it every day](#run-it-every-day) · [Commands](#commands) · [Limits](#limits)
+
+<img src="docs/fantasyball.png" width="880" alt="Dashboard with win chances by category and the best add">
+
+<sub>Every screenshot shows a made-up league and players.</sub>
+
+</div>
 
 ## What it does
 
-- **Reads the league:** rosters, free agents, projections, draft and trade history from Yahoo, plus shooting and role stats from Basketball-Reference.
-- **Models each week:** it estimates the chance of winning each category against every team, with two separate projections. A move has to help in both. One of them strips out shooting luck.
-- **Finds realistic trades:** it skips my stars and theirs, and looks for players who are slumping, hurt or buried on a bench. The other manager has to get fair value too.
-- **Values every player:** how many extra categories a week they win for my team, and whether that comes from one category or many.
-- **Plans this week:** it takes the live score, the real NBA schedule, 10 lineup spots and injury return dates, and works out my chance in every category. Then it picks the best use of my weekly adds, judged on this week plus the next three.
-- **Checks itself:** every suggestion and weekly forecast is saved and graded later against what really happened.
-- **Writes the advice:** two small OpenAI calls a day (`gpt-6-luna`, at most about half a cent a day, capped in `ai.py`). One writes the to-do list, the other one line of advice per player from the numbers and the latest news.
+Every morning it reads rosters, free agents, projections and trade history from Yahoo, adds shooting and role stats from Basketball-Reference, and tells you what to do.
 
-Daily reports are written to `reports/` (ignored by Git, since they describe your league).
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Dashboard
+**This week**
 
-`fantasy.py web`, or the Docker service below, on http://127.0.0.1:8098.
+Your chance in every category from the live score, the NBA schedule and injuries, and the best use of your adds.
 
-- **Today:** the to-do list, category strengths, best waiver moves and lineup
-- **This week:** the matchup so far, expected finish and win chance per category, the best adds and the day to make them, and a game calendar
-- **My team:** what each player adds in every category, and who is untouchable. Untouchable players are left out of every trade, offer and drop
-- **Trades and moves:** suggested trades with or without my assists rule, and a checker for any trade or add/drop
-- **Players:** everyone's stats, value, best category, notes, news and advice, with filters
-- **Advanced:** usage, efficiency, passing, defense and impact for everyone, with shooting luck and role changes from last year
-- **Value map:** how much each player helps, and over how many categories. It can show only players you could realistically get, with what each might take
-- **League:** every team's strengths this season, over the last three weeks and from here on, filterable by category with weekly trends and records. Also week-by-week results, and a scouting report per team: habits, trades, draft, and how to beat them
-- **Game scores:** every game my players have played, valued in categories and scored against all games and the player's own average
-- **Scorecard:** how the suggestions and forecasts turned out
-- **How it works:** how every part of the agent works, in plain words
+<img src="docs/week.png" alt="Category-by-category win chances and suggested adds">
 
-Every heading and column that needs explaining has an info icon to hover over or tap. On a phone, wide tables turn into cards and tapping a label explains it.
+</td>
+<td width="50%" valign="top">
+
+**My team**
+
+What each player adds in every category. Mark players untouchable and they are left out of every trade and drop.
+
+<img src="docs/team.png" alt="Table of players and their value per category">
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**Value map**
+
+How much each player would help you, and over how many categories.
+
+<img src="docs/map.png" alt="Scatter plot of player value">
+
+</td>
+<td width="50%" valign="top">
+
+**Trades and advice**
+
+Realistic trades where the other manager gets fair value, a checker for any offer, and a short written to-do list. Every suggestion is graded later.
+
+</td>
+</tr>
+</table>
 
 ## Set it up
+
+You need [`uv`](https://docs.astral.sh/uv/), Google Chrome and an OpenAI key (for the written advice).
+
+**1. Get the code and describe your team.**
 
 ```sh
 git clone https://github.com/aaravhmodi/fantasyball-selfhost && cd fantasyball-selfhost
 ```
 
-1. Edit `config.json`: `league_id` and `team_id` are the two numbers in your team's address
-   (`basketball.fantasysports.yahoo.com/nba/<league_id>/<team_id>`). List players you never want traded
-   in `untouchable`. `slots` should match your league's lineup.
-2. Install and sign in (Windows paths; on macOS or Linux use `.venv/bin/python`):
+In `config.json`, set `league_id` and `team_id`, the two numbers in your team's address (`basketball.fantasysports.yahoo.com/nba/<league_id>/<team_id>`). List players you never want traded in `untouchable`, and make `slots` match your league's lineup.
 
-```
+**2. Install, sign in and read your league.** Windows paths shown; on macOS or Linux use `.venv/bin/python`.
+
+```sh
 uv venv --python 3.11 .venv
 uv pip install --python .venv/Scripts/python.exe -r requirements.txt
-.venv/Scripts/python.exe fantasy.py login
+.venv/Scripts/python.exe fantasy.py login   # opens Chrome: sign in to Yahoo yourself
 .venv/Scripts/python.exe fantasy.py sync
 ```
 
-`login` opens Chrome so you can sign in to Yahoo yourself. Only Yahoo's cookies are saved, in `data/session.json`, which is ignored by Git. Yahoo no longer gives new apps access to its fantasy API, which is why this uses a browser. Check Yahoo's and Basketball-Reference's terms before running it: both are read by automation.
+**3. Look at the results.**
+
+```sh
+.venv/Scripts/python.exe fantasy.py report
+.venv/Scripts/python.exe fantasy.py rebuild && .venv/Scripts/python.exe fantasy.py web   # http://127.0.0.1:8098
+```
+
+## Run it every day
+
+On a Linux server with Docker, so the list is ready each morning.
+
+```sh
+# on the server
+git clone https://github.com/aaravhmodi/fantasyball-selfhost ~/projects/fantasyball && cd ~/projects/fantasyball
+cp .env.example .env        # OpenAI key; optional BIND_IP and NOTIFY_CMD
+nano config.json            # as in step 1
+docker compose up -d --build
+
+# on your own computer: sign in to Yahoo and copy the session to the server
+.venv/Scripts/python.exe fantasy.py login --server you@yourserver:projects/fantasyball
+
+# back on the server: first run, then schedule it
+bash server/run-daily.sh
+mkdir -p ~/.config/systemd/user && cp server/*.service server/*.timer ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now fantasyball.timer fantasyball-pregame.timer
+```
+
+`run-daily.sh` writes the daily report; `run-pregame.sh` warns you if a player about to play is out or benched. Set `NOTIFY_CMD` to a script of yours to get both on your phone. Run `login --server` again when Yahoo signs you out, and rebuild after editing `config.json`. The dashboard has no password, so keep it on localhost or a private address.
 
 ## Commands
 
@@ -75,18 +135,38 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 | `web` | Serves the dashboard at http://127.0.0.1:8098 |
 | `daily` | What the server runs: sync, AI advice, dashboard, then `reports/<date>.md` |
 
-## Run it on a server
+## Dashboard tabs
 
-```sh
-git clone https://github.com/aaravhmodi/fantasyball-selfhost ~/projects/fantasyball && cd ~/projects/fantasyball
-cp .env.example .env                 # OpenAI key, optional address and alert script
-docker compose up -d --build         # the dashboard
-.venv/Scripts/python.exe fantasy.py login --server you@yourserver:fantasyball   # run on your own computer
+`fantasy.py web`, or the Docker service below, on http://127.0.0.1:8098.
+
+- **Today:** the to-do list, category strengths, best waiver moves and lineup
+- **This week:** the matchup so far, expected finish and win chance per category, the best adds and the day to make them, and a game calendar
+- **My team:** what each player adds in every category, and who is untouchable. Untouchable players are left out of every trade, offer and drop
+- **Trades and moves:** suggested trades with or without my assists rule, and a checker for any trade or add/drop
+- **Players:** everyone's stats, value, best category, notes, news and advice, with filters
+- **Advanced:** usage, efficiency, passing, defense and impact for everyone, with shooting luck and role changes from last year
+- **Value map:** how much each player helps, and over how many categories. It can show only players you could realistically get, with what each might take
+- **League:** every team's strengths this season, over the last three weeks and from here on, filterable by category with weekly trends and records. Also week-by-week results, and a scouting report per team: habits, trades, draft, and how to beat them
+- **Game scores:** every game my players have played, valued in categories and scored against all games and the player's own average
+- **Scorecard:** how the suggestions and forecasts turned out
+- **How it works:** how every part of the agent works, in plain words
+
+Every heading and column that needs explaining has an info icon to hover over or tap. On a phone, wide tables turn into cards and tapping a label explains it.
+
+## How it works
+
+```mermaid
+flowchart LR
+  Y[Yahoo, your signed-in session] --> D[(data/)]
+  BR[Basketball-Reference] --> D
+  D --> M[Model<br/>category win chances]
+  M --> O[OpenAI<br/>writes the advice]
+  M --> W[Dashboard]
+  O --> W
+  O --> N([To-do list on your phone])
 ```
 
-`server/run-daily.sh` runs the daily report and `server/run-pregame.sh` checks your lineup before games.
-The systemd units in `server/` expect the folder at `~/projects/fantasyball`; edit them if yours differs,
-copy them to `~/.config/systemd/user/` and enable the timers. Run `login --server` again when Yahoo signs you out.
+Each move has to help under two separate projections, one of which strips out shooting luck. Only Yahoo's cookies are saved, in `data/session.json`, which Git ignores, as it does `reports/`. Yahoo no longer gives new apps access to its fantasy API, which is why this uses a browser. **Check Yahoo's and Basketball-Reference's terms before running it: both are read by automation.**
 
 ## Limits
 
