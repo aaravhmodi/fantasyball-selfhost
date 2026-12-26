@@ -2,6 +2,12 @@
 
 An agent for your Yahoo fantasy basketball team (9-category, head-to-head). Every morning it reads the league, works out which moves would win more categories, and sends you a short to-do list. It never adds, drops or trades on its own.
 
+![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square) ![Python](https://img.shields.io/badge/python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)
+
+![Dashboard with win chances by category and the best add](docs/fantasyball.png)
+
+<sub>Made-up league and players.</sub>
+
 ## What it does
 
 - **Reads the league:** rosters, free agents, projections, draft and trade history from Yahoo, plus shooting and role stats from Basketball-Reference.
@@ -33,6 +39,10 @@ Daily reports are written to `reports/` (ignored by Git, since they describe you
 Every heading and column that needs explaining has an info icon to hover over or tap. On a phone, wide tables turn into cards and tapping a label explains it.
 
 ## Set it up
+
+```sh
+git clone https://github.com/aaravhmodi/fantasyball-selfhost && cd fantasyball-selfhost
+```
 
 1. Edit `config.json`: `league_id` and `team_id` are the two numbers in your team's address
    (`basketball.fantasysports.yahoo.com/nba/<league_id>/<team_id>`). List players you never want traded
@@ -68,7 +78,7 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 ## Run it on a server
 
 ```sh
-git clone <this repo> ~/fantasyball && cd ~/fantasyball
+git clone https://github.com/aaravhmodi/fantasyball-selfhost ~/projects/fantasyball && cd ~/projects/fantasyball
 cp .env.example .env                 # OpenAI key, optional address and alert script
 docker compose up -d --build         # the dashboard
 .venv/Scripts/python.exe fantasy.py login --server you@yourserver:fantasyball   # run on your own computer
