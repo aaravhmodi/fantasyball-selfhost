@@ -1,0 +1,7 @@
+[Unit]
+Description=Fantasy basketball daily report
+
+[Service]
+Type=oneshot
+TimeoutStartSec=20min
+ExecStart=/bin/bash %h/projects/fantasyball/server/run-daily.sh

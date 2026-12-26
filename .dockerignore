@@ -1,0 +1,6 @@
+*
+!requirements.txt
+!*.py
+!*.js
+!index.html
+!config.json

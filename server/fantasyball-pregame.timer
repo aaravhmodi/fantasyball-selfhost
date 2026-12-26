@@ -1,0 +1,10 @@
+[Unit]
+Description=Fantasy basketball lineup check, every 30 minutes from 11:30 AM to 10:30 PM Toronto
+
+[Timer]
+OnCalendar=*-*-* 11:30:00 America/Toronto
+OnCalendar=*-*-* 12..22:00,30:00 America/Toronto
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

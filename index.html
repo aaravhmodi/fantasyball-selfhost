@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fantasy basketball</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23f47230'/><path d='M2 16h28M16 2v28M6 6c6 6 6 14 0 20M26 6c-6 6-6 14 0 20' fill='none' stroke='%23191919' stroke-width='1.6'/></svg>">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f9f9f9; --surface: #fff; --ink: #191919; --ink-2: #666; --line: #e7e7e7; --axis: #c2c2c2;
+  --blue: #257de0; --orange: #f47230; --aqua: #00b894; --red: #dc3c3d; --mid: #efefef;
+  --good-ink: #006c10; --bad-ink: #b32425; --wash: rgba(37, 125, 224, .09);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --line: #303030; --axis: #474747;
+    --blue: #338ced; --orange: #e76624; --aqua: #00a888; --red: #eb6263; --mid: #383838;
+    --good-ink: #53c556; --bad-ink: #f08a8b; --wash: rgba(51, 140, 237, .16);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+header { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.bar { max-width: 1240px; margin: 0 auto; padding: 12px 20px 0; display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; }
+h1 { font-size: 17px; margin: 0; }
+h2 { font-size: 16px; margin: 0 0 4px; }
+h3 { font-size: 14px; margin: 18px 0 6px; }
+.muted { color: var(--ink-2); } .small { font-size: 13px; }
+nav { display: flex; gap: 4px; width: 100%; overflow-x: auto; }
+nav button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; cursor: pointer; color: var(--ink-2); white-space: nowrap; }
+nav button[aria-selected=true] { color: var(--ink); border-color: var(--blue); font-weight: 600; }
+main { max-width: 1240px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
+.cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.tile b { display: block; font-size: 26px; font-weight: 600; line-height: 1.2; margin-top: 2px; }
+.todo li { margin: 6px 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+th button { background: none; border: 0; padding: 0; cursor: pointer; font-weight: inherit; }
+th[aria-sort] button { color: var(--ink); }
+.players:not(.adv) td:nth-child(2), .players:not(.adv) th:nth-child(2) { text-align: left; }
+.players tbody tr { cursor: pointer; } .players tbody tr:hover { background: var(--wash); }
+.link { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; font-weight: 600; } .link:hover { text-decoration: underline; }
+.tag { display: inline-block; font-size: 12px; padding: 0 7px; border: 1px solid var(--line); border-radius: 20px; color: var(--ink-2); white-space: nowrap; }
+.tag.out { color: var(--bad-ink); border-color: currentColor; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+select, input[type=search] { background: var(--surface); border: 1px solid var(--axis); border-radius: 7px; padding: 6px 9px; }
+.btn { background: var(--surface); border: 1px solid var(--axis); border-radius: 7px; padding: 5px 11px; cursor: pointer; } .btn:hover { background: var(--wash); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 3px 11px; cursor: pointer; }
+.chip[aria-pressed=true] { background: var(--wash); border-color: var(--blue); font-weight: 600; }
+.strip { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; text-align: center; font-size: 12px; }
+.strip .plot { position: relative; height: 44px; }
+.strip .plot::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--axis); }
+.strip i { position: absolute; left: 50%; width: 14px; margin-left: -7px; }
+.strip i.up { bottom: 50%; background: var(--blue); border-radius: 4px 4px 0 0; } .strip i.down { top: 50%; background: var(--red); border-radius: 0 0 4px 4px; }
+.strip .n { font-variant-numeric: tabular-nums; font-weight: 600; } .strip .l { color: var(--ink-2); }
+.targets td, .targets th { text-align: left; vertical-align: top; } .targets .wrap { white-space: normal; min-width: 170px; } .targets td:first-child { white-space: normal; min-width: 150px; max-width: 230px; }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; } .btn:disabled { opacity: .45; cursor: default; }
+.mine td:first-child { white-space: normal; min-width: 220px; max-width: 300px; } .mine tbody tr { cursor: default; } .mine .cell { text-align: center; } .mine th, .mine td { padding: 6px 5px; } .players.mine td:nth-child(2) { text-align: center; } .keep { display: inline-flex; padding: 8px; cursor: pointer; } .keep input { width: 18px; height: 18px; accent-color: var(--blue); cursor: pointer; }
+.sched th:not(:first-child) { text-align: center; } .sched td { font-size: 12px; padding: 5px 4px; } .sched .start { background: var(--wash); } .sched .bench { color: var(--bad-ink); } .sched .out { color: var(--ink-2); text-decoration: line-through; } tbody th { font-weight: 600; }
+.move { border-top: 1px solid var(--line); padding: 14px 0; } .move:first-of-type { border-top: 0; }
+.move .head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 8px; }
+.gain { font-size: 20px; font-weight: 600; } .pos { color: var(--good-ink); } .neg { color: var(--bad-ink); }
+.hbar { display: grid; grid-template-columns: 92px 1fr 44px; gap: 10px; align-items: center; margin: 7px 0; }
+.hbar .track { position: relative; height: 14px; background: var(--wash); border-radius: 0 4px 4px 0; }
+.hbar .fill { position: absolute; inset: 0 auto 0 0; background: var(--blue); border-radius: 0 4px 4px 0; }
+.hbar .half { position: absolute; left: 50%; top: -4px; bottom: -4px; border-left: 1px solid var(--ink-2); }
+.hbar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.heat td { text-align: center; border: 2px solid var(--surface); border-radius: 6px; }
+.heat td:first-child { text-align: left; }  .heat tr.me th, .heat tr.me td:first-child { font-weight: 700; }
+#scout { scroll-margin-top: 96px; }
+.info { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; margin-left: 5px; padding: 0; border: 1px solid var(--axis); border-radius: 50%; background: none; color: var(--ink-2); font: 600 10px/1 system-ui, sans-serif; cursor: help; vertical-align: 1px; position: relative; }
+.info::after { content: ""; position: absolute; inset: -6px; } .info:hover, .info:focus-visible { color: var(--blue); border-color: var(--blue); }
+#hint { position: fixed; inset: auto; margin: 0; max-width: min(300px, calc(100vw - 16px)); padding: 9px 12px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; line-height: 1.45; box-shadow: 0 4px 18px rgba(0, 0, 0, .2); }
+.players td:first-child, .players th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; } .adv { font-size: 14px; }
+.adv th.group { text-align: left; border-left: 1px solid var(--line); color: var(--ink); } .adv .first { border-left: 1px solid var(--line); }
+#map, .plotbox { position: relative; } #map svg, .plotbox svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+#map text, .plotbox text { font-size: 12px; fill: var(--ink-2); } #map text.name, .plotbox text.name { fill: var(--ink); }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 11px; font-size: 13px; width: 230px; box-shadow: 0 4px 18px rgba(0, 0, 0, .16); }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0; font-size: 13px; } .key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+dialog { margin: 0 0 0 auto; width: min(560px, 100vw); height: 100dvh; max-height: none; max-width: none; border: 0; border-left: 1px solid var(--line); padding: 20px; background: var(--surface); color: var(--ink); }
+dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.take { background: var(--wash); border-radius: 8px; padding: 10px 13px; margin: 12px 0; }
+dialog ul { padding-left: 18px; margin: 6px 0; } dialog li { margin: 5px 0; }
+.row { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.more { display: block; width: 100%; margin-top: 12px; padding: 10px; } .more[hidden] { display: none; }
+@media (max-width: 600px) {
+  main { padding: 12px; gap: 12px; } .bar { padding: 10px 12px 0; } .card { padding: 14px; } .strip { font-size: 11px; }
+  header { top: calc(-1 * var(--above-tabs, 0px)); } /* the title scrolls away, the tabs stay */
+  nav { scrollbar-width: none; padding-right: 28px; mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); } nav button { padding: 12px; }
+  .tiles { gap: 10px; } .tile b { font-size: 23px; } .tiles > .card:last-child:nth-child(odd) { grid-column: 1 / -1; } .tiles .card { padding: 11px 13px; }
+  .chip { padding: 7px 13px; } .btn { padding: 8px 13px; } .tag { font-size: 12.5px; } .move .head .link, .stack .link, td .link { padding: 4px 0; }
+  .filters { display: grid; grid-template-columns: 1fr 1fr; } .filters > * { min-width: 0; width: 100%; } .filters input[type=search] { grid-column: 1 / -1; }
+  select, input[type=search] { font-size: 16px; padding: 9px; } /* smaller text makes iPhones zoom in */
+  .todo ul { padding-left: 20px; } .hbar { grid-template-columns: 44px 1fr 42px; }
+  .wide { display: none; } .bycat { font-size: 14px; } .bycat th, .bycat td { padding: 8px 4px; } .bycat thead th { white-space: normal; vertical-align: bottom; } .bycat tbody .info { display: none; }
+  .stack, .stack tbody { display: block; } .stack thead { display: none; }
+  .stack tr { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px 8px; padding: 13px 0; border-bottom: 1px solid var(--line); } .stack tbody tr:last-child { border-bottom: 0; }
+  .stack td, .players.stack td:nth-child(2) { display: block; padding: 0; border: 0; text-align: left !important; white-space: normal; min-width: 0; max-width: none; overflow-wrap: anywhere; font-size: 14px; line-height: 1.35; }
+  .stack td:first-child { grid-column: 1 / -1; position: static; font-size: 15.5px; }
+  .lab { display: block; font-size: 11.5px; font-weight: 400; color: var(--ink-2); line-height: 1.4; } .tip-on { text-decoration: underline dotted var(--axis); text-underline-offset: 2px; }
+  .list.stack td:nth-child(2), .list.stack td:nth-child(4), .list.stack td:nth-child(7) { display: none; } /* owner is under the name; the other two are in the player panel */
+  .adv.stack td { border: 0; } .adv.stack td:nth-child(8) { grid-column: span 2; }
+  .list.stack tr { grid-template-columns: 1.25fr 1.2fr 1.15fr .8fr .85fr; } .list.stack td:nth-child(5) { font-size: 13px; overflow-wrap: normal; hyphens: auto; }
+  .results.stack td[title] + td:not([title]) { grid-column-start: 1; }
+  .mine.stack tr { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 9px 2px; } .mine.stack td:nth-child(2), .mine.stack td:nth-child(3), .mine.stack td:nth-child(4), .mine.stack td:nth-child(15) { grid-column: span 2; }
+  .mine.stack td:nth-child(n+5):nth-child(-n+13) { order: 2; text-align: center !important; padding: 3px 0; border-radius: 5px; font-size: 13px; } .mine.stack .cell .lab { font-size: 11px; color: inherit; text-decoration: none; } .mine.stack .keep { padding: 2px 14px 2px 0; } .mine.stack .keep input { width: 24px; height: 24px; }
+  .targets.stack td:nth-child(2) { grid-column: span 3; } .targets.stack td:nth-child(3) { grid-column: span 2; } .targets.stack td:nth-child(4), .targets.stack td:nth-child(5) { grid-column: span 2; } .targets.stack td:nth-child(7) { grid-column: 1 / -1; } .targets.stack td:nth-child(8) { grid-column: 1 / -1; }
+  .results.stack td { text-align: left !important; } .results.stack td[title] { text-align: center !important; padding: 3px 0; } .results.stack td[title] .lab { color: inherit; text-decoration: none; }
+  .heat:not(.stack) td:first-child, .heat:not(.stack) th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); width: 100px; min-width: 100px; white-space: normal; font-size: 13px; line-height: 1.25; padding: 4px 4px 4px 0; }
+  .heat:not(.stack) td:not(:first-child) { padding: 8px 1px; font-size: 13px; min-width: 25px; border-width: 1px; } .heat:not(.stack) th:not(:first-child) { padding: 6px 1px; font-size: 11px; } .heat:not(.stack) thead .info { display: none; }
+  .sched .start { color: var(--blue); } #scout { scroll-margin-top: 60px; }
+  .gm { padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; display: grid; gap: 4px; } .gm:last-child { border-bottom: 0; }
+  .gm-top { display: flex; gap: 14px; align-items: flex-start; } .gm-top > div:first-child { flex: 1; min-width: 0; } .gm-pct { text-align: right; line-height: 1.2; } .gm-pct b { display: block; font-size: 17px; }
+  .gm-line { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .docs { padding: 4px 14px; font-size: 14px; } .docs details { border-bottom: 1px solid var(--line); } .docs details:last-child { border-bottom: 0; }
+  .docs summary { padding: 13px 0; font-weight: 600; font-size: 15px; cursor: pointer; list-style: none; display: flex; justify-content: space-between; } .docs summary::-webkit-details-marker { display: none; }
+  .docs summary::after { content: "+"; color: var(--ink-2); } .docs details[open] summary::after { content: "−"; } .docs ul { padding-left: 18px; margin: 0 0 12px; }
+  details.small summary { cursor: pointer; }
+  dialog { padding: 0 16px 24px; } dialog > .row:first-child { position: sticky; top: 0; background: var(--surface); z-index: 2; padding: 12px 0 8px; flex-wrap: nowrap; }
+}
+</style>
+</head>
+<body>
+<header><div class="bar"><h1 id="team">Fantasy basketball</h1><span class="muted small" id="when"></span><nav role="tablist" id="tabs"></nav></div></header>
+<main id="app"><p class="muted">Loading…</p></main>
+<dialog id="panel" aria-label="Player details"></dialog>
+<div id="hint" popover="manual" role="tooltip"></div>
+<script type="module">
+// ---------- helpers ----------
+// Everything from Yahoo goes in as text, never as HTML.
+const h = (tag, props = {}, ...kids) => {
+  const el = tag === "svg" || h.svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(props ?? {}))
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v !== null && v !== undefined && v !== false) el.setAttribute(k, v === true ? "" : v);
+  el.append(...real(kids));
+  // Any heading, column or tile whose label is in INFO gets an icon that explains it.
+  const label = /^(th|h2|h3)$/.test(tag) ? el : tag === "div" && /\btile\b/.test(props?.class) ? el.firstElementChild : null;
+  const about = label && !("data-plain" in (props ?? {})) && explain(label.textContent.replace(/\s*[↓↑]$/, "").trim());
+  if (about) label.append(info(about));
+  return el;
+};
+const hintAt = (el, about) => {
+  const hint = $("hint"), r = el.getBoundingClientRect();
+  hint.textContent = about;
+  if (!hint.matches(":popover-open")) hint.showPopover(); // a popover sits above everything, the player panel included
+  hint.style.left = Math.max(8, Math.min(r.left + r.width / 2 - hint.offsetWidth / 2, innerWidth - hint.offsetWidth - 8)) + "px";
+  hint.style.top = (r.bottom + hint.offsetHeight + 10 < innerHeight ? r.bottom + 6 : r.top - hint.offsetHeight - 6) + "px";
+};
+const info = (about) => {
+  const b = h("button", { class: "info", type: "button", "aria-label": "What is this? " + about }, "i"), show = () => hintAt(b, about);
+  const hide = () => $("hint").matches(":popover-open") && $("hint").hidePopover();
+  b.addEventListener("mouseenter", show); b.addEventListener("focus", show); b.addEventListener("click", (e) => { e.stopPropagation(); show(); });
+  b.addEventListener("mouseleave", hide); b.addEventListener("blur", hide);
+  return b;
+};
+addEventListener("pointerdown", (e) => !e.target.closest?.(".info, .lab, td[title]") && $("hint").matches(":popover-open") && $("hint").hidePopover());
+addEventListener("scroll", () => $("hint").matches(":popover-open") && $("hint").hidePopover(), true);
+addEventListener("keydown", (e) => e.key === "Escape" && $("hint").matches(":popover-open") && $("hint").hidePopover());
+const real = (kids) => kids.flat(9).filter((k) => k !== null && k !== undefined && k !== false);
+const fill = (el, ...kids) => el.replaceChildren(...real(kids));
+const s = (...a) => { h.svg = true; try { return h(...a); } finally { h.svg = false; } };
+const signed = (x, d = 2) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(d);
+const pts = (x) => { const n = Math.round(100 * x); return n === 0 ? "0" : (n > 0 ? "+" : "−") + Math.abs(n); };
+const tone = (x) => (x > 0.005 ? "pos" : x < -0.005 ? "neg" : "");
+const $ = (id) => document.getElementById(id);
+
+// ---------- phone layout ----------
+const PHONE = matchMedia("(max-width: 600px)");
+// On a phone a wide table becomes one card per row: every cell gets its column's name, and tapping the name explains it.
+const stack = (table) => {
+  if (!PHONE.matches) return table;
+  table.classList.add("stack");
+  const names = [...table.tHead.rows].at(-1).cells;
+  for (const row of table.tBodies[0].rows)
+    [...row.cells].forEach((td, i) => {
+      if (!i || td.querySelector(":scope > .lab")) return;
+      const name = names[i].firstChild.textContent.replace(/\s*[↓↑]$/, ""), about = explain(name);
+      td.prepend(h("span", { class: about ? "lab tip-on" : "lab", ...(about ? { onclick: (e) => { e.stopPropagation(); hintAt(e.currentTarget, about); } } : {}) }, name));
+    });
+  return table;
+};
+// Long lists start short on a phone.
+const brief = (list, n, draw) => {
+  if (!PHONE.matches || list.length <= n + 2) return list.map(draw);
+  const rest = h("button", { class: "btn more", onclick: () => rest.replaceWith(...list.slice(n).map(draw)) }, `Show ${list.length - n} more`);
+  return [...list.slice(0, n).map(draw), rest];
+};
+// Sorting by tapping a heading isn't possible once the headings are gone.
+const sortBy = (state, options, draw) => PHONE.matches && (() => {
+  const el = h("select", { "aria-label": "Sort by", onchange: () => { const [k, dir] = el.value.split("|"); state.sort = k; state.dir = +dir; draw(); } }, options.map(([k, label, dir]) => h("option", { value: `${k}|${dir}` }, "Sort: " + label)));
+  el.value = (options.find(([k]) => k === state.sort) ?? options[0]).filter((_, i) => i !== 1).join("|");
+  return el;
+})();
+
+const INFO = {
+  "Score": "How this game compares with every game your players have played: 50% is typical, 90% beats about 9 in 10. Never 100%: there is always a better game possible.",
+  "Vs their usual": "How this game compares with the player's own average night: 50% is normal for them, 90% is one of their best.",
+  "FG%": "Field goal percentage: shots made out of shots taken. High-volume shooters move it most.",
+  "FT%": "Free throw percentage. Players who shoot a lot of free throws move it most, for better or worse.",
+  "3PM": "Three-pointers made.",
+  "PTS": "Points.",
+  "REB": "Rebounds.",
+  "AST": "Assists.",
+  "STL": "Steals.",
+  "BLK": "Blocks.",
+  "TO": "Turnovers. Fewer is better, so a plus here always means fewer turnovers.",
+  "GP": "Games played in the period shown.",
+  "Expected categories a week": "How many of the 9 categories you'd win in a typical week against an average opponent. 4.5 is average.",
+  "Adds left": "Free-agent pickups you can still make in this matchup, from Yahoo.",
+  "Pending offers": "Trade offers you've sent that haven't been answered, as of the last update.",
+  "Record": "Categories won, lost and tied.",
+  "What to do today": "Written by AI once a day from the numbers on this page and your players' latest news. It can be wrong, so check anything big.",
+  "Chance to win each category": "From projections for every team in your league, including normal week-to-week swings. Players are counted for the share of games they should play.",
+  "Best waiver moves": "Every drop and pickup was tested in both models. The big number is extra categories won per week. The bars show the change in your chance to win each category, in points.",
+  "Lineup when last checked": "Your Yahoo lineup at the last update. The last column is today's opponent.",
+  "Check a trade or add/drop": "Pick who you give and who you get. It recalculates your whole team and the other team in both models.",
+  "Trades worth offering": "Searched over every realistic 1-for-1, 2-for-1 and 2-for-2. Your untouchables, rival stars and your no-trade teams are left out.",
+  "You give": "Your players, most valuable first. Outlined ones are picked.", "Best": "Their best weekly result and when it happened.", "Worst": "Their worst weekly result and when it happened.",
+  "Strengths": "Categories where they'd have beaten at least 60% of the league over the season.", "Weaknesses": "Categories where they'd have beaten 40% of the league or less.",
+  "Trades and draft": "Who they trade with, what kind of player they go after, and how their draft has turned out.", "Shooting luck": "How this season's shooting compares with the player's own history. Extreme shooting usually drifts back.",
+  "Role": "How much they play and how much of the offense runs through them.", "Overall impact": "All-in-one ratings. They measure real basketball value, which isn't always fantasy value.",
+  "My team": "Tick a player to make them untouchable, then save. Your list is used everywhere on this site and in the daily report.", "Untouchable": "Ticked players are never offered in trades or suggested as drops, and they're hidden from the checker.",
+  "Trade value": "Compares the player's real rank with how other managers probably see them. Sell high: others rate him above his nine-category value, often because turnovers or free throws drag it down. It doesn't mean he's about to play worse. Underrated: you'd get too little back. Keep: he's on your untouchable list.",
+  "This week's matchup": "Categories won and lost so far. The chance is for winning 5 or more by the end, if neither team adds anyone.",
+  "Suggestions graded": "The top 3 waiver moves and top 3 trades are saved every day. Each is graded after a week, whether you made it or not.",
+  "Really helped": "Suggestions where the players you'd have received really did more for your team than the ones you'd have given.", "Promised": "The average gain the models predicted for the graded suggestions.",
+  "Delivered": "The same suggestions recalculated with what those players really did since. One or two weeks is mostly luck, so look at the average.",
+  "Weekly forecasts": "Your chance to win each category when the week's matchup was first seen, then the result.", "Are the percentages right?": "If the forecasts are good, categories given about 70% should be won about 70% of the time.",
+  "Every suggestion": "Newest first. The big number is what the move was really worth, in categories a week. It keeps updating for 28 days.",
+  "Score now": "Categories won and lost so far, from Yahoo.", "Expected categories": "Your totals so far plus the games both teams have left, assuming neither team adds anyone.",
+  "Chance to win the matchup": "Chance to finish with 5 or more categories. It treats categories as independent, so it's a little rough.",
+  "Games left": "Games your healthy players have left that fit into your 10 starting spots, then the same for your opponent.",
+  "Category by category": "What each side has now, what they should finish with, and your chance to win. Put your effort into the toss-ups.",
+  "Now": "Totals so far, from Yahoo.", "Expected final": "Totals so far plus projections for every game left, using the real NBA schedule and expected injury returns.",
+  "Win chance": "Your chance to win this category this week.", "With adds": "The same chance if you make every add in the plan.", "Verdict": "Safe: 85% or more. Ahead: 60% or more. Toss-up: 40 to 60%. Behind: under 40%. Nearly lost: 15% or less.",
+  "Best use of your adds": "The big number is extra categories this week. Each add is chosen on this week plus the next three, so you don't drop a better player for one good week. The date is when he should be in your lineup; add him sooner if someone else might take him.",
+  "Games left, day by day": "Your best players get the spots first. No room means more players have a game that day than you have spots for.", "Games": "Games that count in your lineup.",
+  "Waiver moves": "Ranked by extra categories won per week. Under +0.05 isn't worth using an add.",
+  "Value to you": "Extra categories you'd win per week with this player instead of a typical waiver pickup in the same roster spot.",
+  "Week win %": "How many percentage points the player adds to your chance of winning the whole week, meaning 5 or more categories.",
+  "Categories a week": "Extra categories won per week over a typical waiver pickup. On the League page it's the team's total out of 9.",
+  "Chance to win the week": "Percentage points added to your chance of winning 5 or more categories.",
+  "Type": "Where the help comes from. Specialist: one or two categories. Helps a few: around three or four. All-rounder: spread wider than that.",
+  "Best at": "The category where the player raises your win chance the most, and by how many points.",
+  "Also helps": "The next two categories they help you win.",
+  "Rank": "The player's overall 9-category rank, averaged over the two models. It doesn't depend on your team.",
+  "Seen as": "The rank other managers probably have in mind, from preseason rank, this season and the last 30 days. A big gap from Rank is a chance to buy or sell.",
+  "Impact on your win chances": "Change in your chance to win each category, in percentage points, compared with a typical waiver pickup.",
+  "Notes": "Worked out from the numbers, not written by AI.",
+  "Stats per game": "Yahoo averages. Projected is Yahoo's forecast for the rest of the season.",
+  "Role and efficiency": "From Basketball-Reference. See the Advanced page for everyone.",
+  "How much each player helps you, and how widely": "Height is value to your team. Left to right is how many categories that value is spread over, so one huge category sits far left and a little of everything sits far right.",
+  "Best players you could actually get": "Rival players who aren't untouchable, best offer first. Untouchable means a team's top player, a top-25 name or a 24-point scorer.",
+  "Getting them": "Attainable: a fair offer could work. Strong offer: one of their better players, so you need to give clear extra value including one good piece.",
+  "What it might take": "The fair offer that helps you most, using only your tradeable players. Nobody on your untouchable list is ever used, and it never costs you assists.",
+  "You gain": "Your total change in categories a week after the trade, including the free agent you'd add if it opens a spot.",
+  "Biggest single-category boosts": "The players who would raise your win chance most in one category, whatever they do elsewhere.",
+  "Strengths and weaknesses": "Rest of season comes from the models. Season so far and Last 3 weeks come from real results: how much of the league each team would have beaten.",
+  "Won so far": "Categories won in real matchups. A tie counts as half.",
+  "Deserved": "Categories a team would have won with an average schedule. Won far above Deserved means lucky opponents so far.",
+  "Average": "Average per finished week.",
+  "Last 3 weeks": "Average of the last three finished weeks.",
+  "Change": "Last 3 weeks minus the season average. Green is better, also for turnovers.",
+  "Best week": "Their best total and the week it happened.",
+  "Worst week": "Their worst total and the week it happened.",
+  "Swing": "How far a typical week is from their average. A small swing means you know what you'll face.",
+  "Beats": "Share of the other teams they'd have beaten in this category, averaged over every week.",
+  "Rest of season": "The models' chance to win this category against an average opponent.",
+  "Results week by week": "Real matchup scores: categories won, then lost.",
+  "Weeks": "Matchups won, lost and tied.",
+  "Categories": "Categories won, lost and tied over all matchups.",
+  "Streak": "Current run of won or lost matchups.",
+  "Shots a week": "Field goal attempts a week. More means more games from the same roster, usually through streaming and a full lineup.",
+  "Adds": "Free-agent pickups in the period noted under the table.",
+  "Trades": "Completed trades this season.",
+  "Scouting report": "Built from every finished week, the adds, drops and trades on record, and the draft.",
+  "Trend": "Changes over the last three weeks compared with before.",
+  "How they play": "Habits taken from their adds, drops and how many games they use.",
+  "Against you": "What the models expect when you two meet, with both teams at full strength.",
+  "Advanced stats": "From Basketball-Reference, for every rostered player and the top free agents. Change is this year minus last year.",
+  "Likely to improve": "Shooting well below their own history. The number is points a game they're losing to it.",
+  "Likely to cool off": "Shooting well above their own history. The number is points a game that probably won't last.",
+  "Bigger role": "Using more of their team's possessions than last year. A bigger role usually lasts longer than hot shooting.",
+  "Smaller role": "Using fewer of their team's possessions than last year.",
+  "Min": "Minutes per game.",
+  "Usage": "Share of the team's possessions the player uses while on the court. About 20% is average; stars are near 30%.",
+  "TS%": "True shooting: scoring efficiency counting threes and free throws. Around 57 to 58% is average.",
+  "eFG%": "Effective field goal percentage: FG% with extra credit for threes.",
+  "3P rate": "Share of their shots that are threes.",
+  "FT rate": "Free throws taken per 100 shots. High means they get to the line a lot.",
+  "AST%": "Share of teammates' baskets they assist while on the court.",
+  "TOV%": "Turnovers per 100 plays. Lower is better.",
+  "REB%": "Share of available rebounds they grab while on the court.",
+  "STL%": "Share of opponent possessions that end in their steal.",
+  "BLK%": "Share of opponent two-pointers they block.",
+  "PER": "Player efficiency rating: one number for box-score production per minute. 15 is average.",
+  "BPM": "Box plus-minus: points per 100 possessions better than an average player. 0 is average, 5 is all-star level.",
+  "OBPM": "The offense part of BPM.",
+  "DBPM": "The defense part of BPM.",
+  "VORP": "Value over a replacement player for the season so far. It grows with minutes played.",
+  "WS/48": "Win shares per 48 minutes. About .100 is average.",
+  "3P% vs expected": "This season's three-point percentage, then what their own history says to expect.",
+  "Luck": "Points a game from shooting above (+) or below (−) what their history says to expect. Big numbers tend to shrink.",
+  "Minutes": "Minutes per game.",
+  "Usage %": "Share of the team's possessions the player uses while on the court.",
+};
+const explain = (label) => INFO[label] ?? (/^You get from/.test(label) ? "Pick a team or the free agents, then the players you'd receive. Everyone has to come from the same place." : /^Wk \d+$/.test(label) ? "Categories won and lost that week. Hover a score to see the opponent." : /^For .+: [+−]/.test(label) ? "The same calculation for the other team. If it's clearly negative, expect a no." : / across the league$/.test(label) ? "Every finished week in this category. Blue is you; click any team in the table to compare it." : /^Of these \d/.test(label) ? "Categories a team would win out of the ones you picked." : /^Your chance to win each category against/.test(label) ? "The models' chance to win each category in a week against this team, with both at full strength." : null);
+
+const res = await fetch("/api/dashboard");
+const D = await res.json();
+if (!res.ok) {
+  $("app").replaceChildren(h("div", { class: "card" }, h("h2", {}, "Nothing to show yet"), D.error));
+  throw new Error(D.error);
+}
+const P = D.players, ME = D.me, CATS = D.cats;
+const ids = Object.keys(P), all = ids.map((id) => ({ id, ...P[id] }));
+const byValue = (a, b) => b.value.mine - a.value.mine;
+const ownerName = (o) => (o === null ? "Free agent" : o === ME ? "My team" : D.teams[o].name);
+const named = (n) => ids.find((id) => P[id].name === n);
+
+// ---------- shared pieces ----------
+const strip = (cats, scale = 0.2) =>
+  h("div", { class: "strip" }, cats.map((x, i) =>
+    h("div", { title: `${CATS[i]}: ${pts(x)} points of win chance` },
+      h("div", { class: "l" }, CATS[i]),
+      h("div", { class: "plot" }, Math.abs(x) >= 0.005 && h("i", { class: x > 0 ? "up" : "down", style: `height:${Math.max(2, Math.min(1, Math.abs(x) / scale) * 21)}px` })),
+      h("div", { class: "n" }, pts(x)))));
+const badge = (p) => p.status && h("span", { class: "tag" + (/^(O|OUT|INJ|NA|SUSP)$/.test(p.status) ? " out" : ""), title: "Injury status" }, p.status);
+const who = (id) => h("span", {}, h("button", { class: "link", onclick: () => openPlayer(id) }, P[id].name), " ", badge(P[id]));
+const join = (list) => list.map((id, i) => [i ? " + " : null, who(id)]);
+
+const moveCard = (r, kind) =>
+  h("div", { class: "move" },
+    h("div", { class: "head" },
+      h("span", { class: "gain " + tone(r.gain) }, signed(r.gain)),
+      h("span", {}, kind === "trade" ? "Give " : "Drop ", join(r.give), kind === "trade" ? " → get " : " → add ", join(r.get)),
+      kind === "trade" && h("span", { class: "muted small" }, D.teams[r.team].name)),
+    strip(r.cats),
+    r.this_week !== undefined && h("p", { class: "small muted", style: "margin:8px 0 0" }, `${signed(r.this_week)} categories in this week's matchup if you do it now`),
+    kind === "trade" && h("div", { class: "row small muted", style: "margin-top:8px" },
+      h("span", {},
+        `Chance they accept: ${r.accept > 0.75 ? "good" : r.accept > 0.55 ? "medium" : "low"} (a guess) · they get ${r.fairness.toFixed(2)}× the value they give · their change ${signed(r.them)}`,
+        info("The chance is a guess from value, what they need and how often they trade. Value compares both sides the way other managers see players: 1.00 is even, higher favors them. Their change is how many categories a week they gain or lose."),
+        r.fill.length > 0 && [" · total includes adding ", join(r.fill)]),
+      h("button", { class: "btn", onclick: () => loadDeal(r) }, "Open in checker")));
+
+// ---------- trade checker ----------
+const deal = { give: new Set(), get: new Set(), team: "free" };
+const loadDeal = (r) => {
+  deal.give = new Set(r.give); deal.get = new Set(r.get); deal.team = String(r.team ?? "free");
+  $("panel").close(); go("moves"); scrollTo(0, 0);
+};
+const checker = () => {
+  const result = h("div", { style: "margin-top:14px", "aria-live": "polite" });
+  const chips = (set, list) => h("div", { class: "chips" }, brief(list, list.slice(16).some((p) => set.has(p.id)) ? 99 : 16, (p) => {
+    const b = h("button", { class: "chip", "aria-pressed": String(set.has(p.id)), title: p.value.shape, onclick: () => {
+      set.has(p.id) ? set.delete(p.id) : set.add(p.id);
+      b.setAttribute("aria-pressed", String(set.has(p.id))); run();
+    } }, p.name);
+    return b;
+  }));
+  const theirs = h("div");
+  const drawTheirs = () => theirs.replaceChildren(chips(deal.get,
+    all.filter((p) => String(p.owner ?? "free") === deal.team).sort(byValue).slice(0, deal.team === "free" ? 40 : 99)));
+  const pick = h("select", { "aria-label": "Trade with", onchange: () => { deal.team = pick.value; deal.get.clear(); drawTheirs(); run(); } },
+    h("option", { value: "free" }, "Free agents"),
+    Object.entries(D.teams).filter(([t]) => +t !== ME).map(([t, x]) => h("option", { value: t }, x.name + (x.blocked ? " (no-trade list)" : ""))));
+  pick.value = deal.team;
+  let turn = 0;
+  const run = async () => {
+    const mine = ++turn;
+    if (!deal.give.size || !deal.get.size) return result.replaceChildren(h("p", { class: "muted" }, "Pick who you give and who you get."));
+    const r = await (await fetch(`/api/check?give=${[...deal.give]}&get=${[...deal.get]}`)).json();
+    if (mine !== turn) return; // a newer pick is already on its way
+    if (r.error) return result.replaceChildren(h("p", { class: "neg" }, r.error));
+    const trade = r.team !== null;
+    fill(result,
+      h("div", { class: "head row", style: "justify-content:flex-start" },
+        h("span", { class: "gain " + tone(r.gain) }, `${signed(r.gain)} categories a week for you`),
+        h("span", { class: "muted small" }, `the two models say ${signed(r.by_model[0])} and ${signed(r.by_model[1])}`, info("The first model blends Yahoo's projections with this season and the last 30 days. The second uses Basketball-Reference and removes shooting luck. Trust a move more when both agree."))),
+      strip(r.cats),
+      r.fill.length > 0 && h("p", { class: "small muted" }, "Assumes you then add ", join(r.fill), "."),
+      trade && [h("h3", {}, `For ${D.teams[r.team].name}: ${signed(r.them)}`), strip(r.them_cats),
+        h("p", { class: "small muted" }, `They get ${r.fairness.toFixed(2)}× the value they give up, judged the way other managers see players. Under 0.95 is a lowball.`)],
+      r.warnings.map((w) => h("p", { class: "small neg" }, "⚠ " + w)));
+  };
+  drawTheirs(); run();
+  return h("div", { class: "card" },
+    h("div", { class: "row" }, h("h2", {}, "Check a trade or add/drop"), h("button", { class: "btn", onclick: () => { deal.give.clear(); deal.get.clear(); go("moves"); } }, "Clear")),
+    h("div", { class: "cols" },
+      h("div", {}, h("h3", {}, "You give"), chips(deal.give, all.filter((p) => p.owner === ME && !p.locked).sort(byValue)),
+        h("p", { class: "small muted" }, "Untouchable players are hidden. ", h("button", { class: "link", onclick: () => { go("team"); scrollTo(0, 0); } }, "Change who's untouchable"))),
+      h("div", {}, h("h3", {}, "You get from ", pick), theirs)),
+    result);
+};
+
+// ---------- player panel ----------
+const WINDOWS = { year: "Season", last30: "Last 30 days", proj: "Projected", last_year: "Last year" };
+const STAT = [["GP", (x) => x.gp, 0], ["FG%", (x) => (x.fga ? (100 * x.fgm) / x.fga : null), 1], ["FT%", (x) => (x.fta ? (100 * x.ftm) / x.fta : null), 1], ["3PM", (x) => x.tpm, 1],
+  ["PTS", (x) => x.pts, 1], ["REB", (x) => x.reb, 1], ["AST", (x) => x.ast, 1], ["STL", (x) => x.st, 1], ["BLK", (x) => x.blk, 1], ["TO", (x) => x.to, 1]];
+const show = (v, d) => (v === null || v === undefined ? "–" : v.toFixed(d));
+const ADV = [["Minutes", "min", 1], ["Usage %", "usage", 1], ["True shooting", "ts", 3], ["Assist %", "ast", 1], ["Turnover %", "tov", 1], ["Rebound %", "trb", 1], ["Steal %", "stl", 1], ["Block %", "blk", 1]];
+const SHAPES = { "All-rounder": "a little help in many categories", "Helps a few": "real help in a few categories", Specialist: "most of the help sits in one or two categories", "Replacement level": "about what a waiver pickup gives you" };
+
+function openPlayer(id) {
+  const p = P[id], v = p.value, best = Math.max(...v.cats);
+  const toChecker = () => {
+    if (p.owner === ME) deal.give.add(id);
+    else {
+      const team = String(p.owner ?? "free");
+      if (deal.team !== team) deal.get.clear();
+      deal.team = team; deal.get.add(id);
+    }
+    $("panel").close(); go("moves"); scrollTo(0, 0);
+  };
+  fill($("panel"),
+    h("div", { class: "row" }, h("h2", { style: "font-size:20px" }, p.name, " ", badge(p)), h("button", { class: "btn", onclick: () => $("panel").close() }, "Close")),
+    h("p", { class: "muted", style: "margin:0" }, `${p.nba} · ${p.pos} · ${ownerName(p.owner)}${p.tier === "untouchable" || p.tier === "keep" ? " · won't be traded" : p.tier === "strong offer" ? " · needs a strong offer" : ""}`),
+    p.take && h("div", { class: "take" }, h("b", {}, "Advice: "), p.take, h("div", { class: "small muted" }, "Written by AI from the numbers and the news.")),
+    p.news && h("p", {}, h("b", {}, p.news.headline), h("br"),
+      !p.take && p.news.advice && h("span", {}, p.news.advice.length > 160 ? p.news.advice.slice(0, 160).replace(/\s\S*$/, "") + "… " : p.news.advice + " "),
+      h("span", { class: "small muted" }, p.news.when + " · "),
+      h("a", { class: "small", href: `https://sports.yahoo.com/nba/players/${encodeURIComponent(id)}/news/`, target: "_blank", rel: "noreferrer" }, "More on Yahoo")),
+    p.offer && h("p", { class: "small" }, h("b", {}, "What it might take: "), join(p.offer.give), p.offer.fill.length > 0 && [", then add ", join(p.offer.fill)], ` (${signed(p.offer.gain)} for you) `, h("button", { class: "btn", onclick: () => loadDeal(p.offer) }, "Check")),
+    h("h3", {}, "Impact on your win chances"),
+    strip(v.cats),
+    h("div", { class: "tiles", style: "margin-top:14px" },
+      h("div", { class: "tile" }, h("span", { class: "small muted" }, "Categories a week"), h("b", {}, signed(v.mine)), h("span", { class: "small muted" }, `${signed(v.average)} to an average team`)),
+      h("div", { class: "tile" }, h("span", { class: "small muted" }, "Chance to win the week"), h("b", {}, signed(100 * v.win, 1)), h("span", { class: "small muted" }, "percentage points")),
+      h("div", { class: "tile" }, h("span", { class: "small muted" }, "Type"), h("b", { style: "font-size:19px;line-height:1.7" }, v.shape),
+        h("span", { class: "small muted" }, best > 0.005 && v.mine >= 0.03 ? `best: ${CATS[v.cats.indexOf(best)]} ${pts(best)}` : ""))),
+    h("p", { class: "small muted" }, `${v.shape}: ${SHAPES[v.shape]}. Everything is measured against a typical waiver pickup in the same roster spot.`),
+    h("h3", {}, "Notes"), h("ul", {}, p.facts.map((f) => h("li", {}, f))),
+    h("p", { class: "small muted" }, `Ranked #${p.rank} by the models · other managers see about #${p.seen}`),
+    h("h3", {}, "Stats per game"),
+    h("div", { class: "scroll" }, stack(h("table", { class: "small" }, h("thead", {}, h("tr", {}, h("th", {}), STAT.map(([n]) => h("th", { "data-plain": "" }, n)))),
+      h("tbody", {}, Object.entries(WINDOWS).filter(([w]) => p.stats[w]).map(([w, label]) => h("tr", {}, h("td", {}, label), STAT.map(([, f, d]) => h("td", {}, show(f(p.stats[w]), d))))))))),
+    h("h3", {}, "Role and efficiency"),
+    h("table", { class: "small" }, h("thead", {}, h("tr", {}, h("th", {}), h("th", {}, "This year"), h("th", {}, "Last year"))),
+      h("tbody", {}, ADV.map(([label, k, d]) => h("tr", {}, h("td", {}, label), h("td", {}, show(p.adv[0][k], d)), h("td", {}, show(p.adv[1][k], d)))))),
+    h("p", {}, p.owner === ME && p.locked ? h("button", { class: "btn", onclick: () => { $("panel").close(); go("team"); scrollTo(0, 0); } }, "Untouchable: change on My team") : h("button", { class: "btn", onclick: toChecker }, p.owner === ME ? "Offer in the checker" : "Try in the checker")));
+  if (!$("panel").open) $("panel").showModal();
+  $("panel").scrollTop = 0;
+}
+$("panel").addEventListener("click", (e) => e.target === $("panel") && $("panel").close());
+
+// ---------- tabs ----------
+const mine = D.teams[ME].cats;
+
+const today = () => {
+  const benched = D.lineup.filter((p) => p.slot === "BN" && p.opp), idle = D.lineup.filter((p) => !/^(BN|IL)/.test(p.slot) && !p.opp);
+  const adds = D.status.join(" ").match(/used (\d+) of your (\d+) player adds/);
+  const pending = D.status.filter((x) => /proposed a trade/.test(x));
+  return [
+    h("div", { class: "tiles" },
+      D.record && h("div", { class: "card tile" }, h("span", { class: "small muted" }, "Record"), h("b", {}, D.record[0]), h("span", { class: "small muted" }, D.record[1] + " place")),
+      h("div", { class: "card tile" }, h("span", { class: "small muted" }, "Expected categories a week"), h("b", {}, mine.reduce((a, b) => a + b).toFixed(1) + " of 9"), h("span", { class: "small muted" }, "against an average opponent")),
+      D.matchup && h("div", { class: "card tile" }, h("span", { class: "small muted" }, "This week's matchup"), h("b", {}, `${D.matchup.me.score}–${D.matchup.them.score}`), h("button", { class: "link small", onclick: () => { go("week"); scrollTo(0, 0); } }, `${Math.round(100 * D.matchup.win)}% to win vs ${D.teams[D.matchup.opp].name}`)),
+      adds && h("div", { class: "card tile" }, h("span", { class: "small muted" }, "Adds left"), h("b", {}, `${adds[2] - adds[1]} of ${adds[2]}`), h("span", { class: "small muted" }, "this matchup")),
+      h("div", { class: "card tile" }, h("span", { class: "small muted" }, "Pending offers"), h("b", {}, pending.length), h("span", { class: "small muted" }, pending.join(" ").replace("You have proposed a trade to", "to")))),
+    h("div", { class: "cols" },
+      h("div", { class: "card todo" }, h("h2", {}, "What to do today"),
+        D.summary ? h("ul", {}, D.summary.split("\n").filter((l) => l.trim()).map((l) => h("li", {}, l.replace(/^\s*[-*]\s+/, "").replace(/\*\*|^_|_$/g, ""))))
+          : h("p", { class: "muted" }, "The written list appears after the next daily run."),
+        D.summary_date && h("p", { class: "small muted" }, `Written ${D.summary_date} · AI cost $${D.cost.toFixed(4)}`)),
+      h("div", { class: "card" }, h("h2", {}, "Chance to win each category"), h("p", { class: "small muted", style: "margin:0 0 8px" }, "In a typical week against an average opponent. The line marks 50%."),
+        mine.map((x, i) => h("div", { class: "hbar" }, h("span", {}, CATS[i]), h("div", { class: "track" }, h("div", { class: "fill", style: `width:${100 * x}%` }), h("div", { class: "half" })), h("span", {}, Math.round(100 * x) + "%")))),
+      D.matchup?.plan.length ? h("div", { class: "card" }, h("h2", {}, "Best use of your adds"), planList(D.matchup)) : h("div", { class: "card" }, h("h2", {}, "Best waiver moves"), h("p", { class: "small muted", style: "margin:0" }, "Extra categories won per week. Under +0.05 isn't worth an add."), D.waivers.slice(0, 3).map((r) => moveCard(r, "add"))),
+      D.lineup.length > 0 && h("div", { class: "card" }, h("h2", {}, "Lineup when last checked"),
+        h("p", { class: benched.length && idle.length ? "neg" : "muted" }, benched.length ? `On the bench with a game: ${benched.map((p) => p.name).join(", ")}.` : "Nobody with a game is on the bench."),
+        h("table", {}, h("tbody", {}, D.lineup.map((p) => h("tr", {}, h("td", { class: "muted" }, p.slot), h("td", { style: "text-align:left;width:70%" }, named(p.name) ? who(named(p.name)) : p.name), h("td", {}, p.opp || "–"))))))),
+  ];
+};
+
+// ---------- this week ----------
+const dayName = (d, opts = { weekday: "short", month: "short", day: "numeric" }) => new Date(d + "T12:00").toLocaleDateString([], opts);
+const STATE = { start: "Plays", bench: "No room", out: "Injured" };
+const planList = (W) => W.plan.map((x) => h("div", { class: "move" },
+  h("div", { class: "head" }, h("span", { class: "gain " + tone(x.gain) }, signed(x.gain)), h("span", {}, "Drop ", who(x.drop), " → add ", who(x.add)),
+    h("span", { class: "tag" }, "in your lineup by " + dayName(x.day))),
+  strip(x.cats), h("div", { class: "row small muted", style: "margin-top:8px" }, `${x.games} game${x.games === 1 ? "" : "s"} left this week · ${signed(x.season)} a week for the rest of the season`)));
+const thisWeek = () => {
+  const W = D.matchup;
+  if (!W) return [h("div", { class: "card" }, h("h2", {}, "This week"), h("p", { class: "muted" }, "No matchup data in the last update. It comes back with the next daily run."))];
+  const them = D.teams[W.opp].name, better = W.plan.length > 0, sum = (a) => a.reduce((x, y) => x + y);
+  const cat = (t, i) => (i < 2 ? (t[2 * i + 1] ? t[2 * i] / t[2 * i + 1] : 0) : t[i + 2]), text = (t, i, d = 0) => (i < 2 ? cat(t, i).toFixed(3).replace(/^0/, "") : cat(t, i).toFixed(d));
+  const verdict = (x) => (x >= 0.85 ? "Safe" : x >= 0.6 ? "Ahead" : x > 0.4 ? "Toss-up" : x > 0.15 ? "Behind" : "Nearly lost");
+  const tile = (label, big, small) => h("div", { class: "card tile" }, h("span", { class: "small muted" }, label), h("b", {}, big), h("span", { class: "small muted" }, small));
+  return [
+    h("div", { class: "tiles" },
+      tile("Score now", `${W.me.score}–${W.them.score}`, "against " + them), tile("Expected categories", sum(W.cats).toFixed(1) + " of 9", better ? `${sum(W.cats_after).toFixed(1)} with the adds below` : "with your current team"),
+      tile("Chance to win the matchup", Math.round(100 * W.win) + "%", better ? `${Math.round(100 * W.win_after)}% with the adds below` : "5 or more categories"),
+      tile("Games left", `${W.me.games[1]} vs ${W.them.games[1]}`, `${dayName(W.start, { month: "short", day: "numeric" })} to ${dayName(W.end, { month: "short", day: "numeric" })}`), tile("Adds left", W.adds, "this matchup")),
+    h("div", { class: "cols" },
+      h("div", { class: "card" }, h("h2", {}, "Category by category"), h("p", { class: "small muted", style: "margin:0 0 6px" }, "Your number is always first."), h("div", { class: "scroll" }, h("table", { class: "bycat" }, h("thead", {}, h("tr", {}, h("th", {}), h("th", {}, "Win chance"), better && h("th", {}, "With adds"), h("th", {}, "Now"), h("th", {}, "Expected final"), h("th", { class: "wide" }, "Verdict"))),
+        h("tbody", {}, CATS.map((c, i) => h("tr", {}, h("th", { scope: "row" }, c), h("td", { style: tint(W.cats[i]) }, Math.round(100 * W.cats[i]) + "%"), better && h("td", {}, Math.round(100 * W.cats_after[i]) + "%"), h("td", {}, `${text(W.me.totals, i)} – ${text(W.them.totals, i)}`), h("td", {}, `${text(W.me.final, i)} – ${text(W.them.final, i)}`), h("td", { class: "wide" }, verdict(W.cats[i])))))))),
+      h("div", { class: "card" }, h("h2", {}, "Best use of your adds"), better ? planList(W) : h("p", { class: "muted" }, W.adds ? "Nothing is worth an add right now. Keep them for injuries." : "You have no adds left in this matchup."))),
+    h("div", { class: "card" }, h("h2", {}, "Games left, day by day"), h("div", { class: "scroll" }, h("table", { class: "heat sched" }, h("thead", {}, h("tr", {}, h("th", {}, "Player"), W.days.map((d) => h("th", { "data-plain": true }, PHONE.matches ? [dayName(d, { weekday: "short" }), h("br"), +d.slice(8)] : dayName(d))), h("th", {}, "Games"))),
+      h("tbody", {}, W.grid.map(([id, row]) => h("tr", {}, h("td", {}, who(id)), row.map((x) => h("td", { class: x, title: x && STATE[x] }, x ? (PHONE.matches ? { start: "●", bench: "–", out: "✕" }[x] : STATE[x]) : "")), h("td", {}, row.filter((x) => x === "start").length)))))),
+      h("p", { class: "small muted" }, (PHONE.matches ? "● plays, – no room in the lineup, ✕ injured. " : "") + "Days with no NBA games left for anyone are skipped. Cup games show up once both teams are known."))];
+};
+
+const myTeam = () => {
+  const list = all.filter((p) => p.owner === ME).sort(byValue), saved = new Set(list.filter((p) => p.locked).map((p) => p.id)), picked = new Set(saved);
+  const status = h("span", { class: "small", role: "status" }), save = h("button", { class: "btn primary", onclick: store }, "Save and recalculate"), summary = h("p", { style: "margin:4px 0 12px" });
+  const refresh = () => {
+    const changed = picked.size !== saved.size || [...picked].some((id) => !saved.has(id));
+    save.disabled = !changed; status.textContent = changed ? "Not saved yet" : "";
+    summary.textContent = `${picked.size} untouchable, ${list.length - picked.size} tradeable. Untouchable players never show up in the checker, suggested trades, offers or drops.`;
+  };
+  async function store() {
+    save.disabled = true; status.textContent = "Recalculating every trade, this takes a few seconds…";
+    try {
+      const r = await fetch("/api/untouchable", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ untouchable: [...picked] }) }), body = await r.json();
+      if (!r.ok) throw new Error(body.error);
+      location.reload();
+    } catch (e) { status.textContent = `Couldn't save: ${e.message}`; save.disabled = false; }
+  }
+  const rows = list.map((p) => {
+    const gap = p.seen - p.rank, box = h("input", { type: "checkbox", checked: picked.has(p.id), "aria-label": `Keep ${p.name} untouchable`, onchange: () => { box.checked ? picked.add(p.id) : picked.delete(p.id); refresh(); } });
+    return h("tr", {}, h("td", {}, who(p.id), h("div", { class: "small muted" }, p.take ?? p.news?.headline ?? `${p.nba} ${p.pos}`)), h("td", { style: "text-align:center" }, h("label", { class: "keep" }, box)),
+      h("td", { class: tone(p.value.mine) }, signed(p.value.mine)), h("td", {}, p.locked ? "Keep" : gap <= -20 ? "Sell high" : gap >= 20 ? "Underrated" : "Fair"), p.value.cats.map((x) => h("td", { class: "cell", style: tint(0.5 + x * 2) }, pts(x))), h("td", {}, p.rank), h("td", {}, p.seen));
+  });
+  refresh();
+  return [h("div", { class: "card" }, h("div", { class: "row" }, h("h2", {}, "My team"), h("div", { class: "row" }, status, save)), summary,
+    h("div", { class: "scroll" }, stack(h("table", { class: "players mine" }, h("thead", {}, h("tr", {}, ["Player", "Untouchable", "Value to you", "Trade value", ...CATS, "Rank", "Seen as"].map((c) => h("th", {}, c)))), h("tbody", {}, rows)))),
+    h("p", { class: "small muted" }, "The category columns show what each player adds to your chance of winning it, in points, compared with a typical waiver pickup. Blue helps you, red costs you."))];
+};
+
+let anyTrade = false;
+const tradeCard = () => {
+  const list = h("div"), guard = D.protect.join(" and "), top = (rs) => Math.max(0, ...rs.map((r) => r.gain)), extra = top(D.trades_any) - top(D.trades);
+  const buttons = [[false, `Keep my ${guard}`], [true, `Allow losing ${guard}`]].map(([v, label]) => h("button", { class: "chip", onclick: () => { anyTrade = v; draw(); } }, label));
+  const draw = () => {
+    buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(anyTrade === !!i)));
+    const rs = anyTrade ? D.trades_any : D.trades;
+    fill(list, rs.length ? brief(rs, 5, (r) => moveCard(r, "trade")) : h("p", { class: "muted" }, "No realistic trade helps you right now."));
+  };
+  draw();
+  return h("div", { class: "card" }, h("h2", {}, "Trades worth offering"),
+    h("p", { class: "small muted", style: "margin:0" }, `Extra categories won per week. The best free waiver move is ${signed(D.waivers[0]?.gain ?? 0)}, so a trade should beat that.`),
+    h("div", { class: "chips", role: "group", "aria-label": "Assists rule", style: "margin:10px 0 4px" }, buttons, info(`The first list never makes your ${guard} worse. The second allows it if the other categories more than make up for it.`)),
+    h("p", { class: "small muted", style: "margin:0" }, extra >= 0.02 ? `Giving up some ${guard} gets you a better trade: ${signed(top(D.trades_any))} instead of ${signed(top(D.trades))}.` : `Giving up ${guard} wouldn't get you a better trade right now.`), list);
+};
+const moves = () => [
+  checker(),
+  h("div", { class: "cols" },
+    tradeCard(),
+    h("div", { class: "card" }, h("h2", {}, "Waiver moves"), h("p", { class: "small muted", style: "margin:0" }, "Drop one, add one. A move has to help in both models."), brief(D.waivers, 5, (r) => moveCard(r, "add")))),
+];
+
+const F = { owner: "all", pos: "all", shape: "all", best: "all", q: "", win: "year", sort: "value", dir: -1, n: 25 };
+const players = () => {
+  const body = h("tbody"), head = h("thead"), count = h("span", { class: "small muted", style: "align-self:center" });
+  const ranked = (p) => p.value.cats.map((x, i) => [x, CATS[i]]).filter(([x]) => x >= 0.01).sort((a, b) => b[0] - a[0]); // categories they help, best first
+  const label = ([x, c]) => `${c} ${pts(x)}`;
+  const columns = () => [
+    ["name", "Player", (p) => p.name], ["owner", "Owner", (p) => ownerName(p.owner)], ["value", "Value to you", (p) => p.value.mine], ["week", "Week win %", (p) => p.value.win],
+    ["breadth", "Type", (p) => p.value.breadth], ["best", "Best at", (p) => ranked(p)[0]?.[0] ?? null], ["also", "Also helps", (p) => ranked(p)[1]?.[0] ?? null], ["rank", "Rank", (p) => p.rank], ["seen", "Seen as", (p) => p.seen],
+    ...STAT.map(([n, f]) => [n, n, (p) => (p.stats[F.win] ? f(p.stats[F.win]) : null)])];
+  const draw = () => {
+    const cols = columns(), key = cols.find((c) => c[0] === F.sort)[2];
+    const rows = all.filter((p) => (F.owner === "all" || String(p.owner ?? "free") === F.owner) && (F.pos === "all" || p.pos.split(",").includes(F.pos)) &&
+      (F.shape === "all" || p.value.shape === F.shape) && (F.best === "all" || ranked(p)[0]?.[1] === F.best) && p.name.toLowerCase().includes(F.q.toLowerCase()));
+    rows.sort((a, b) => { const x = key(a), y = key(b); return x === null ? 1 : y === null ? -1 : (typeof x === "string" ? x.localeCompare(y) : x - y) * F.dir; });
+    count.textContent = `${rows.length} players`;
+    head.replaceChildren(h("tr", {}, cols.map(([k, label]) => h("th", F.sort === k ? { "aria-sort": F.dir > 0 ? "ascending" : "descending" } : {},
+      h("button", { onclick: () => { F.dir = F.sort === k ? -F.dir : ["name", "owner", "rank", "seen", "TO"].includes(k) ? 1 : -1; F.sort = k; draw(); } }, label + (F.sort === k ? (F.dir > 0 ? " ↑" : " ↓") : ""))))));
+    body.replaceChildren(...rows.slice(0, PHONE.matches ? F.n : rows.length).map((p) => h("tr", { onclick: () => openPlayer(p.id) },
+      h("td", {}, h("button", { class: "link" }, p.name), " ", badge(p), h("div", { class: "small muted" }, `${p.nba} ${p.pos}` + (PHONE.matches ? ` · ${ownerName(p.owner)}` : ""))),
+      h("td", {}, ownerName(p.owner)), h("td", { class: tone(p.value.mine) }, signed(p.value.mine)), h("td", {}, signed(100 * p.value.win, 1)),
+      h("td", {}, p.value.shape), h("td", { style: "font-weight:600" }, ranked(p).length ? label(ranked(p)[0]) : "–"), h("td", {}, ranked(p).slice(1, 3).filter(([x]) => x >= 0.03).map(label).join(", ") || "–"), h("td", {}, p.rank), h("td", {}, p.seen),
+      STAT.map(([, f, d]) => h("td", {}, p.stats[F.win] ? show(f(p.stats[F.win]), d) : "–")))));
+    stack(table); more.hidden = !PHONE.matches || rows.length <= F.n;
+  };
+  const table = h("table", { class: "players list" }, head, body), more = h("button", { class: "btn more", onclick: () => { F.n += 25; draw(); } }, "Show 25 more");
+  const select = (label, k, options) => {
+    const el = h("select", { "aria-label": label, onchange: () => { F[k] = el.value; F.n = 25; draw(); } }, options.map(([v, t]) => h("option", { value: v }, t)));
+    el.value = F[k];
+    return el;
+  };
+  const search = h("input", { type: "search", placeholder: "Find a player", "aria-label": "Find a player", value: F.q, oninput: () => { F.q = search.value; draw(); } });
+  draw();
+  return [h("div", { class: "card" },
+    h("div", { class: "filters" }, search,
+      select("Owner", "owner", [["all", "Everyone"], [String(ME), "My team"], ["free", "Free agents"], ...Object.entries(D.teams).filter(([t]) => +t !== ME).map(([t, x]) => [t, x.name])]),
+      select("Position", "pos", [["all", "Any position"], ...["PG", "SG", "SF", "PF", "C"].map((x) => [x, x])]),
+      select("Best category", "best", [["all", "Best at anything"], ...CATS.map((c) => [c, "Best at " + c])]),
+      select("Type", "shape", [["all", "Any type"], ...Object.keys(SHAPES).map((x) => [x, x])]),
+      select("Stats from", "win", Object.entries(WINDOWS)), sortBy(F, columns().filter(([k]) => k !== "owner").map(([k, label]) => [k, label, ["name", "rank", "seen", "TO"].includes(k) ? 1 : -1]), draw), count),
+    h("div", { class: "scroll" }, table), more,
+    h("p", { class: "small muted" }, "Best at: the category where they raise your win chance the most, in points. Value to you: extra categories won per week over a typical waiver pickup. Week win %: change in your chance to win the matchup. Seen as: the rank other managers likely have in mind."))];
+};
+
+const V = { show: "everyone" };
+const REACH = {
+  everyone: ["Everyone", () => true, "Every player who beats a waiver pickup."],
+  attainable: ["Attainable", (p) => ["chip", "free", "attainable"].includes(p.tier), "Free agents and rival players whose manager could plausibly sell: second options and deeper, slumping, injured or picked up off waivers."],
+  strong: ["Attainable + strong offer", (p) => ["chip", "free", "attainable", "strong offer"].includes(p.tier), "Adds the good players who aren't untouchable but would cost you a real package. These are the hollow dots."],
+};
+const targets = (list) => h("div", { class: "card" }, h("h2", {}, "Best players you could actually get"),
+  h("p", { class: "small muted", style: "margin:0 0 10px" }, "What it might take is the offer that helps you most while still giving the other manager fair value, using only your tradeable players. The result is your total change in categories a week after the trade. Whether they accept is a guess."),
+  h("div", { class: "scroll" }, stack(h("table", { class: "targets" }, h("thead", {}, h("tr", {}, ["Player", "Team", "Getting them", "Value to you", "Best at", "Seen as", "What it might take", "You gain"].map((c) => h("th", {}, c)))),
+    h("tbody", {}, list.slice(0, 30).map((p) => { const best = Math.max(...p.value.cats); return h("tr", {},
+      h("td", {}, who(p.id), p.why.length > 0 && h("div", { class: "small muted" }, p.why.join(", "))),
+      h("td", {}, D.teams[p.owner].name, h("div", { class: "small muted" }, `#${p.option} on their team`)),
+      h("td", {}, h("span", { class: "tag" }, p.tier === "attainable" ? "Attainable" : "Strong offer")), h("td", {}, signed(p.value.mine)), h("td", {}, `${CATS[p.value.cats.indexOf(best)]} ${pts(best)}`), h("td", {}, p.seen),
+      h("td", { class: "wrap" }, p.offer ? [join(p.offer.give), p.offer.fill.length > 0 && h("div", { class: "small muted" }, "then add ", join(p.offer.fill))] : h("span", { class: "muted" }, "No offer works for both of you")),
+      h("td", {}, p.offer && [h("span", { class: tone(p.offer.gain) }, signed(p.offer.gain)), " ", h("button", { class: "btn", onclick: () => loadDeal(p.offer) }, "Check")])); }))))));
+
+const valueMap = () => {
+  const [W, H, L, R, T, B, dot] = PHONE.matches ? [360, 430, 34, 10, 14, 44, 5] : [1000, 520, 56, 20, 16, 46, 6]; // drawn at phone size, so the text stays readable
+  const open = V.show !== "everyone", inReach = (p) => REACH[V.show][1](p) && !(open && p.owner !== ME && D.teams[p.owner]?.blocked);
+  const dots = all.filter((p) => p.value.mine >= 0.03 && inReach(p));
+  const top = Math.ceil(Math.max(...dots.map((p) => p.value.mine)) * 10) / 10, right = Math.max(6, Math.ceil(Math.max(...dots.map((p) => p.value.breadth))));
+  const x = (v) => L + ((v - 1) / (right - 1)) * (W - L - R), y = (v) => H - B - (v / top) * (H - T - B);
+  const GROUPS = [[open ? "My tradeable players" : "My team", "--blue", (p) => p.owner === ME], ["Free agents", "--orange", (p) => p.owner === null], ["Other teams", "--aqua", (p) => p.owner !== ME && p.owner !== null]];
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Player value against how many categories the value is spread over. The Players tab has the same numbers as a table." });
+  for (let v = 0; v <= top + 1e-9; v += 0.2) svg.append(s("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v ? "var(--line)" : "var(--axis)" }), s("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, v ? signed(v, 1) : "0"));
+  for (let v = 1; v <= right; v++) svg.append(s("text", { x: x(v), y: H - B + 20, "text-anchor": "middle" }, String(v)));
+  svg.append(s("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle" }, "Number of categories the help is spread over"));
+  const order = [2, 1, 0]; // my team is drawn last, on top
+  for (const g of order) for (const p of dots.filter(GROUPS[g][2])) svg.append(s("circle", { cx: x(p.value.breadth), cy: y(p.value.mine), ...(open && p.tier === "strong offer" ? { r: dot - 0.5, fill: "var(--surface)", stroke: `var(${GROUPS[g][1]})`, "stroke-width": 2.5 } : { r: dot, fill: `var(${GROUPS[g][1]})`, stroke: "var(--surface)", "stroke-width": 2 }) }));
+  const placed = [];
+  for (const p of [...dots].sort((a, b) => (open ? 0 : (b.owner === ME) - (a.owner === ME)) || byValue(a, b)).filter((p) => open || p.owner === ME || p.value.mine > 0.4)) {
+    const width = p.name.length * 6.8, cx = x(p.value.breadth), cy = y(p.value.mine);
+    const free = (l) => l > L && l + width < W - R && !placed.some((q) => l < q.l + q.w && l + width > q.l && Math.abs(cy - q.y) < 15) &&
+      !dots.some((q) => q !== p && x(q.value.breadth) > l - 7 && x(q.value.breadth) < l + width + 7 && Math.abs(y(q.value.mine) - cy) < 12);
+    const l = [cx + 10, cx - 10 - width].find(free);
+    if (l === undefined) continue; // no clear space beside the dot: the tooltip has the name
+    placed.push({ l, w: width, y: cy });
+    svg.append(s("text", { class: "name", x: l < cx ? cx - 10 : l, y: cy + 4, "text-anchor": l < cx ? "end" : "start" }, p.name));
+  }
+  const ring = s("circle", { r: 10, fill: "none", stroke: "var(--ink)", "stroke-width": 2, visibility: "hidden" });
+  svg.append(ring);
+  const tip = h("div", { class: "tip", hidden: true }), box = h("div", { id: "map" }, svg, tip);
+  let near = null;
+  const find = (e) => {
+    const r = svg.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * W, py = ((e.clientY - r.top) / r.height) * H;
+    let best = 40 * 40; near = null;
+    for (const p of dots) { const d = (x(p.value.breadth) - px) ** 2 + (y(p.value.mine) - py) ** 2; if (d < best) { best = d; near = p; } }
+    ring.setAttribute("visibility", near ? "visible" : "hidden"); tip.hidden = !near; svg.style.cursor = near ? "pointer" : "";
+    if (!near) return;
+    const cx = x(near.value.breadth), cy = y(near.value.mine), k = r.width / W;
+    ring.setAttribute("cx", cx); ring.setAttribute("cy", cy);
+    tip.replaceChildren(h("b", {}, near.name), h("div", { class: "muted" }, `${ownerName(near.owner)}${near.owner !== ME && near.option ? `, #${near.option} there` : ""} · ${near.value.shape}`), h("div", {}, `${signed(near.value.mine)} categories a week`),
+      h("div", {}, near.value.cats.map((c, i) => [c, CATS[i]]).filter(([c]) => Math.abs(c) >= 0.03).sort((a, b) => b[0] - a[0]).map(([c, n]) => `${n} ${pts(c)}`).join(", ")),
+      near.offer && h("div", { class: "muted" }, `Might take: ${near.offer.give.map((id) => P[id].name).join(" + ")}`));
+    tip.style.left = Math.max(0, Math.min(cx * k + 14, r.width - 232)) + "px"; tip.style.top = (cy * k > r.height / 2 ? cy * k - tip.offsetHeight - 12 : cy * k + 14) + "px";
+  };
+  svg.addEventListener("pointermove", find);
+  svg.addEventListener("pointerleave", () => { tip.hidden = true; ring.setAttribute("visibility", "hidden"); });
+  svg.addEventListener("click", (e) => { find(e); if (near) openPlayer(near.id); });
+  const leaders = h("div", { class: "cols" }, CATS.map((c, i) => h("div", {}, h("h3", {}, c), h("table", { class: "small" }, h("tbody", {},
+    all.filter((p) => inReach(p) && !(open && p.owner === ME)).sort((a, b) => b.value.cats[i] - a.value.cats[i]).slice(0, 5).map((p) => h("tr", {}, h("td", {}, who(p.id), h("span", { class: "muted" }, " " + ownerName(p.owner))), h("td", {}, pts(p.value.cats[i])))))))));
+  leaders.style.gridTemplateColumns = "repeat(auto-fit, minmax(min(100%, 320px), 1fr))";
+  return [
+    h("div", { class: "card" }, h("div", { class: "row" }, h("h2", {}, "How much each player helps you, and how widely"),
+        h("div", { class: "chips", role: "group", "aria-label": "Who to show" }, Object.entries(REACH).map(([k, [label]]) => h("button", { class: "chip", "aria-pressed": String(k === V.show), onclick: () => { V.show = k; go("value"); } }, label)))),
+      h("p", { class: "small", style: "margin:4px 0" }, REACH[V.show][2]),
+      h("p", { class: "small muted", style: "margin:0" }, "Higher means more categories won per week for your team. Further right means the help is spread over more categories; far left means it comes from one. Click a dot for details."),
+      h("div", { class: "key" }, GROUPS.map(([n, c]) => h("span", {}, h("i", { style: `background:var(${c})` }), n)), V.show === "strong" && h("span", {}, h("i", { style: "border:2.5px solid var(--aqua)" }), "Other teams, needs a strong offer")), box),
+    open && targets(dots.filter((p) => p.owner !== null && p.owner !== ME).sort((a, b) => (b.offer?.gain ?? -1) - (a.offer?.gain ?? -1) || byValue(a, b))),
+    h("div", { class: "card" }, h("h2", {}, "Biggest single-category boosts"), h("p", { class: "small muted", style: "margin:0" }, "Points of win chance each player would add to your team in that category."), leaders)];
+};
+
+const L = { view: "model", team: null, cats: new Set(), sort: "total", raw: false };
+const H = D.history ?? {}, WEEKS = Object.keys(H).sort((a, b) => a - b), mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const weekly = (t, i, last = WEEKS.length) => WEEKS.slice(-last).map((w) => H[w][t].cats[i]);
+const num = (i, v, d = 0) => (i < 2 ? v.toFixed(3).replace(/^0/, "") : v.toFixed(d)); // FG% and FT% read as .483
+const beats = (i, a, b) => Math.sign(i === 8 ? b - a : a - b); // fewer turnovers wins
+const wlt = (signs) => [1, -1, 0].map((k) => signs.filter((x) => x === k).length);
+const catRecord = (t, i) => wlt(WEEKS.map((w) => beats(i, H[w][t].cats[i], H[w][H[w][t].opp].cats[i])));
+const dash = (r) => (r[2] ? r.join("-") : r.slice(0, 2).join("-"));
+const tint = (v) => `background:color-mix(in oklab, var(${v >= 0.5 ? "--blue" : "--red"}) ${(Math.min(1, Math.abs(v - 0.5) / 0.4) * 62).toFixed(0)}%, var(--mid))`; // gray is even
+const VIEWS = {
+  model: ["Rest of season", "Chance to win each category in a typical week against an average opponent, from the models.", (t) => t.cats],
+  season: ["Season so far", `Share of the league each team would have beaten in each category, averaged over ${WEEKS.length} finished weeks.`, (t) => t.scout.season],
+  recent: ["Last 3 weeks", "Share of the league each team would have beaten, over the last three finished weeks.", (t) => t.scout.recent],
+};
+const toggle = (label, on, act) => h("button", { class: "chip", "aria-pressed": String(on), onclick: () => { act(); go("league"); } }, label);
+const sortable = (key, label, align = "center") => h("th", { style: `text-align:${align}`, ...(L.sort === key ? { "aria-sort": "descending" } : {}) },
+  h("button", { title: "Sort by this", onclick: () => { L.sort = key; go("league"); } }, label + (L.sort === key ? " ↓" : "")));
+
+const strengths = (history) => {
+  const shownCats = CATS.map((_, i) => i).filter((i) => !L.cats.size || L.cats.has(i)), every = shownCats.length === 9;
+  const [, about, pick] = VIEWS[L.view], raw = L.raw && L.view !== "model", last = L.view === "recent" ? 3 : WEEKS.length;
+  const total = (x) => shownCats.reduce((a, i) => a + pick(x)[i], 0);
+  if (typeof L.sort === "number" && !shownCats.includes(L.sort)) L.sort = "total";
+  const key = { total, won: (x) => x.scout?.won, deserved: (x) => x.scout?.deserved }[L.sort] ?? ((x) => pick(x)[L.sort]);
+  const teams = Object.entries(D.teams).sort((a, b) => key(b[1]) - key(a[1]));
+  return h("div", { class: "card" },
+    h("div", { class: "row" }, h("h2", {}, "Strengths and weaknesses"),
+      history && h("div", { class: "chips" }, Object.entries(VIEWS).map(([k, [label]]) => toggle(label, k === L.view, () => (L.view = k))))),
+    h("p", { class: "small muted", style: "margin:4px 0 8px" }, `${about} ${raw ? "Numbers are weekly averages; colors still compare teams." : "Percent: blue is above 50, red is below."} Click a heading to sort.`),
+    h("div", { class: "chips", style: "margin-bottom:12px", role: "group", "aria-label": "Categories to show" },
+      toggle("All categories", !L.cats.size, () => L.cats.clear()),
+      CATS.map((c, i) => toggle(c, L.cats.has(i), () => (L.cats.has(i) ? L.cats.delete(i) : L.cats.add(i)))),
+      L.view !== "model" && toggle("Show actual numbers", L.raw, () => (L.raw = !L.raw))),
+    h("div", { class: "scroll" }, h("table", { class: "heat" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Team"), shownCats.map((i) => sortable(i, CATS[i])),
+        shownCats.length > 1 && sortable("total", every ? "Categories a week" : `Of these ${shownCats.length}`, "right"), every && history && [sortable("won", "Won so far", "right"), sortable("deserved", "Deserved", "right")])),
+      h("tbody", {}, teams.map(([t, x]) => h("tr", { class: +t === ME ? "me" : "" },
+        h("td", {}, h("button", { class: "link", style: +t === ME ? "" : "font-weight:400", onclick: () => { L.team = t; go("league"); ($("scout") ?? $("app")).scrollIntoView({ behavior: "smooth" }); } }, x.name)),
+        shownCats.map((i) => h("td", { style: tint(pick(x)[i]) }, raw ? num(i, mean(weekly(t, i, last))) : Math.round(100 * pick(x)[i]))),
+        shownCats.length > 1 && h("td", { style: "text-align:right" }, total(x).toFixed(1)),
+        every && history && [h("td", { style: "text-align:right" }, x.scout.won), h("td", { style: "text-align:right" }, x.scout.deserved.toFixed(1))]))))),
+    every && history && h("p", { class: "small muted" }, "Deserved: categories each team would have won with an average schedule. Winning more than deserved means an easy run of opponents so far."));
+};
+
+const trend = (i, focus) => {
+  const small = PHONE.matches, [W, Lft, R] = small ? [360, 42, 12] : [1000, 56, 190], T = 14, B = 30, Ht = small ? 240 : 300, values = Object.keys(D.teams).flatMap((t) => weekly(t, i));
+  const lo = Math.min(...values), hi = Math.max(...values), pad = (hi - lo) * 0.06 || 1, x = (k) => Lft + (k / Math.max(1, WEEKS.length - 1)) * (W - Lft - R), y = (v) => Ht - B - ((v - lo + pad) / (hi - lo + 2 * pad)) * (Ht - T - B);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${Ht}`, role: "img", "aria-label": `${CATS[i]} by week for every team. The table below has the averages, best and worst weeks.` });
+  for (let k = 0; k <= 4; k++) { const v = lo + ((hi - lo) * k) / 4; svg.append(s("line", { x1: Lft, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--line)" }), s("text", { x: Lft - 8, y: y(v) + 4, "text-anchor": "end" }, num(i, v))); }
+  WEEKS.forEach((w, k) => svg.append(s("text", { x: x(k), y: Ht - 8, "text-anchor": "middle" }, (small ? "" : "Week ") + w)));
+  const line = (t, color, width) => svg.append(s("polyline", { points: weekly(t, i).map((v, k) => `${x(k)},${y(v)}`).join(" "), fill: "none", stroke: color, "stroke-width": width, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  const shown = [...new Set([String(ME), focus])], color = (t) => (+t === ME ? "var(--blue)" : "var(--orange)");
+  Object.keys(D.teams).filter((t) => !shown.includes(t)).forEach((t) => line(t, "var(--axis)", 1.5));
+  for (const t of [...shown].reverse()) { line(t, color(t), 2.5); weekly(t, i).forEach((v, k) => svg.append(s("circle", { cx: x(k), cy: y(v), r: 5, fill: color(t), stroke: "var(--surface)", "stroke-width": 2 }))); }
+  const ends = shown.map((t) => ({ t, y: y(weekly(t, i).at(-1)) + 4 })).sort((a, b) => a.y - b.y); // nudge apart so the two names never overlap
+  if (ends.length === 2 && ends[1].y - ends[0].y < 16) { const m = (ends[0].y + ends[1].y) / 2; ends[0].y = m - 8; ends[1].y = m + 8; }
+  if (!small) ends.forEach((e) => svg.append(s("text", { class: "name", x: W - R + 12, y: e.y }, +e.t === ME ? "My team" : D.teams[e.t].name)));
+  const rule = s("line", { y1: T, y2: Ht - B, stroke: "var(--ink-2)", visibility: "hidden" }), tip = h("div", { class: "tip", hidden: true });
+  svg.append(rule);
+  svg.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect(), k = Math.max(0, Math.min(WEEKS.length - 1, Math.round((((e.clientX - r.left) / r.width) * W - Lft) / ((W - Lft - R) / Math.max(1, WEEKS.length - 1)))));
+    rule.setAttribute("x1", x(k)); rule.setAttribute("x2", x(k)); rule.setAttribute("visibility", "visible"); tip.hidden = false;
+    const order = Object.keys(D.teams).sort((a, b) => beats(i, H[WEEKS[k]][b].cats[i], H[WEEKS[k]][a].cats[i]));
+    fill(tip, h("b", {}, `${CATS[i]}, week ${WEEKS[k]}`), order.map((t) => h("div", { class: "row", style: "flex-wrap:nowrap;" + (shown.includes(t) ? "font-weight:600" : "") }, h("span", {}, D.teams[t].name), h("span", {}, num(i, H[WEEKS[k]][t].cats[i])))));
+    const px = (x(k) / W) * r.width;
+    tip.style.left = Math.max(0, px + 14 + 232 > r.width ? px - 246 : px + 14) + "px"; tip.style.top = "0";
+  });
+  svg.addEventListener("pointerleave", () => { tip.hidden = true; rule.setAttribute("visibility", "hidden"); });
+  return h("div", { class: "plotbox" }, svg, tip);
+};
+
+const category = (i, focus) => {
+  const rows = Object.keys(D.teams).map((t) => {
+    const v = weekly(t, i), order = [...v.keys()].sort((a, b) => beats(i, v[b], v[a])), avg = mean(v);
+    return { t, avg, last: mean(v.slice(-3)), best: order[0], worst: order.at(-1), v, rec: catRecord(t, i), swing: Math.sqrt(mean(v.map((x) => (x - avg) ** 2))) };
+  }).sort((a, b) => beats(i, b.avg, a.avg));
+  const league = mean(rows.map((r) => r.avg)), mineAt = rows.findIndex((r) => +r.t === ME), me = rows[mineAt], shots = WEEKS.map((w) => mean(Object.values(H[w]).map((x) => x.fga)));
+  const short = WEEKS.filter((_, k) => shots[k] < 0.85 * mean(shots));
+  return h("div", { class: "card" }, h("h2", {}, `${CATS[i]} across the league`),
+    h("p", { style: "margin:2px 0 8px" }, `You rank #${mineAt + 1} with ${num(i, me.avg, 1)} a week. The leader is at ${num(i, rows[0].avg, 1)} and the league average is ${num(i, league, 1)}. You've won this category in ${me.rec[0]} of ${WEEKS.length} weeks.`),
+    h("div", { class: "key" }, h("span", {}, h("i", { style: "background:var(--blue)" }), "My team"), focus !== String(ME) && h("span", {}, h("i", { style: "background:var(--orange)" }), D.teams[focus].name), h("span", {}, h("i", { style: "background:var(--axis)" }), "Everyone else")),
+    trend(i, focus),
+    short.length > 0 && i >= 2 && h("p", { class: "small muted" }, `Week ${short.join(" and ")} was short, so everyone's totals are lower there.`),
+    h("div", { class: "scroll" }, stack(h("table", {}, h("thead", {}, h("tr", {}, ["Team", "Average", "Last 3 weeks", "Change", "Best week", "Worst week", "Swing", "Record", "Beats", "Rest of season"].map((x) => h("th", {}, x)))),
+      h("tbody", {}, rows.map((r, k) => { const x = D.teams[r.t], d = r.last - r.avg, good = beats(i, r.last, r.avg); return h("tr", { style: +r.t === ME ? "font-weight:700" : "" },
+        h("td", {}, `${k + 1}. `, h("button", { class: "link", style: +r.t === ME ? "" : "font-weight:400", title: "Show in the chart", onclick: () => { L.team = r.t; go("league"); } }, x.name)),
+        h("td", {}, num(i, r.avg, 1)), h("td", {}, num(i, r.last, 1)), h("td", { class: good > 0 ? "pos" : good < 0 ? "neg" : "" }, (d >= 0 ? "+" : "−") + num(i, Math.abs(d), 1)),
+        h("td", {}, `${num(i, r.v[r.best])} (wk ${WEEKS[r.best]})`), h("td", {}, `${num(i, r.v[r.worst])} (wk ${WEEKS[r.worst]})`), h("td", {}, "±" + num(i, r.swing, 1)), h("td", {}, dash(r.rec)),
+        h("td", {}, Math.round(100 * x.scout.season[i]) + "%"), h("td", {}, Math.round(100 * x.cats[i]) + "%")); }))))),
+    h("p", { class: "small muted" }, "Swing: how much a typical week differs from the average. Beats: share of the league they'd have beaten each week. Rest of season: the models' chance to win it against an average opponent. Pick a team to compare it in the chart."));
+};
+
+const results = () => {
+  const rows = Object.entries(D.teams).map(([t, x]) => {
+    const g = WEEKS.map((w) => { const a = H[w][t]; return { w, a: a.score, b: H[w][a.opp].score, opp: D.teams[a.opp].name, r: Math.sign(a.score - H[w][a.opp].score) }; });
+    const cats = CATS.map((_, i) => catRecord(t, i)).reduce((a, b) => a.map((v, k) => v + b[k])), by = [...g].sort((p, q) => q.a - p.a || p.b - q.b);
+    let run = 0; for (const x of [...g].reverse()) { if (x.r !== g.at(-1).r) break; run++; }
+    return { t, x, g, weeks: wlt(g.map((y) => y.r)), cats, best: by[0], worst: by.at(-1), streak: ({ 1: "Won ", "-1": "Lost ", 0: "Tied " })[g.at(-1).r] + run };
+  }).sort((a, b) => b.cats[0] + b.cats[2] / 2 - a.cats[0] - a.cats[2] / 2);
+  return h("div", { class: "card" }, h("h2", {}, "Results week by week"), h("p", { class: "small muted", style: "margin:0 0 10px" }, "Categories won and lost in each matchup. Blue is a won week, red a lost one. Hover or tap a score for the opponent."),
+    h("div", { class: "scroll" }, stack(h("table", { class: "heat results" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Team"), WEEKS.map((w) => h("th", { style: "text-align:center" }, "Wk " + w)), ["Weeks", "Categories", "Streak", "Best", "Worst", "Shots a week", "Adds", "Trades"].map((c) => h("th", {}, c)))),
+      h("tbody", {}, rows.map((r) => h("tr", { class: +r.t === ME ? "me" : "" }, h("td", {}, r.x.name),
+        r.g.map((y) => h("td", { style: tint(0.5 + (y.a - y.b) / 18), title: `Week ${y.w}: ${y.a}-${y.b} against ${y.opp}`, onclick: (e) => PHONE.matches && hintAt(e.currentTarget, `Week ${y.w}: ${y.a}-${y.b} against ${y.opp}`) }, `${y.a}-${y.b}`)),
+        [dash(r.weeks), dash(r.cats), r.streak, `${r.best.a}-${r.best.b} (wk ${r.best.w})`, `${r.worst.a}-${r.worst.b} (wk ${r.worst.w})`, r.x.scout.shots, r.x.scout.adds, r.x.scout.trades].map((v) => h("td", { style: "text-align:right" }, v)))))))),
+    h("p", { class: "small muted" }, `Shots a week shows how many games a team gets out of its roster.${D.adds_since ? ` Adds are counted from ${D.adds_since}.` : ""}`));
+};
+
+const scouting = (shown) => {
+  const T = D.teams[shown];
+  return h("div", { class: "card", id: "scout" }, h("h2", {}, "Scouting report"),
+    h("div", { class: "chips", style: "margin:8px 0 4px" }, Object.entries(D.teams).map(([t, x]) => h("button", { class: "chip", "aria-pressed": String(t === shown), onclick: () => { L.team = t; go("league"); $("scout").scrollIntoView(); } }, x.name))),
+    h("div", { class: "cols" },
+      h("div", {}, Object.entries(T.scout.notes).filter(([k]) => k !== "Against you").map(([k, v]) => [h("h3", {}, k), h("ul", { style: "margin:0;padding-left:18px" }, v.map((n) => h("li", {}, n)))])),
+      h("div", {}, T.scout.you && [h("h3", {}, `Your chance to win each category against ${T.name}`),
+          T.scout.you.cats.map((x, i) => h("div", { class: "hbar" }, h("span", {}, CATS[i]), h("div", { class: "track" }, h("div", { class: "fill", style: `width:${100 * x}%` }), h("div", { class: "half" })), h("span", {}, Math.round(100 * x) + "%"))),
+          h("h3", {}, "Against you"), h("ul", { style: "margin:0;padding-left:18px" }, T.scout.notes["Against you"].map((n) => h("li", {}, n)))],
+        h("p", {}, h("button", { class: "btn", onclick: () => { F.owner = shown; go("players"); scrollTo(0, 0); } }, "See this team's players")))));
+};
+
+const league = () => {
+  const history = WEEKS.length > 0 && Object.values(D.teams).every((t) => t.scout);
+  if (!history) { L.view = "model"; return [strengths(false)]; }
+  const top = Object.entries(D.teams).filter(([t]) => +t !== ME).sort((a, b) => b[1].scout.deserved - a[1].scout.deserved)[0][0], shown = L.team ?? top;
+  return [strengths(true), [...L.cats].sort().map((i) => category(i, shown)), results(), scouting(shown)];
+};
+
+const A = { owner: "all", pos: "all", q: "", games: 5, mode: "now", sort: "usage", dir: -1, n: 25 };
+const pct = (d = 1) => (v) => (100 * v).toFixed(d) + "%", plain = (d) => (v) => v.toFixed(d), whole = (v) => v.toFixed(1) + "%";
+// key, label, how to write it, which way is better (0 = neither)
+const ADVCOLS = [
+  ["Role", [["min", "Min", plain(1), 1], ["usage", "Usage", whole, 1]]],
+  ["Shooting", [["ts", "TS%", pct(), 1], ["efg", "eFG%", pct(), 1], ["threes", "3P rate", pct(0), 0], ["fts", "FT rate", pct(0), 0]]],
+  ["Passing", [["ast", "AST%", whole, 1], ["tov", "TOV%", whole, -1]]],
+  ["Rebounds and defense", [["trb", "REB%", whole, 1], ["stl", "STL%", whole, 1], ["blk", "BLK%", whole, 1]]],
+  ["Overall impact", [["per", "PER", plain(1), 1], ["bpm", "BPM", plain(1), 1], ["obpm", "OBPM", plain(1), 1], ["dbpm", "DBPM", plain(1), 1], ["vorp", "VORP", plain(1), 1], ["ws48", "WS/48", plain(3), 1]]]];
+const advancedPage = () => {
+  const head = h("thead"), body = h("tbody"), lists = h("div", { class: "cols" }), count = h("span", { class: "small muted", style: "align-self:center" });
+  lists.style.gridTemplateColumns = "repeat(auto-fit, minmax(min(100%, 270px), 1fr))";
+  const get = (p, k) => { const [now, last] = p.adv, a = now[k] ?? null, b = last[k] ?? null; return A.mode === "now" ? a : A.mode === "last" ? b : a === null || b === null || last.gp < 15 ? null : a - b; };
+  const keyOf = (k) => (k === "name" ? (p) => p.name : k === "luck" ? (p) => p.luck?.points ?? null : k === "three" ? (p) => (p.luck?.three != null ? p.luck.three - p.luck.x3 : null) : (p) => get(p, k));
+  const draw = () => {
+    const rows = all.filter((p) => (A.owner === "all" || String(p.owner ?? "free") === A.owner) && (A.pos === "all" || p.pos.split(",").includes(A.pos)) && p.name.toLowerCase().includes(A.q.toLowerCase()) &&
+      ((A.mode === "last" ? p.adv[1].gp : p.adv[0].gp) ?? 0) >= A.games);
+    const key = keyOf(A.sort), sorted = [...rows].sort((a, b) => { const x = key(a), y = key(b); return x === null ? 1 : y === null ? -1 : (typeof x === "string" ? x.localeCompare(y) : x - y) * A.dir; });
+    const th = (k, label, first, better = 1) => h("th", { class: first ? "first" : "", ...(A.sort === k ? { "aria-sort": A.dir > 0 ? "ascending" : "descending" } : {}) },
+      h("button", { onclick: () => { A.dir = A.sort === k ? -A.dir : k === "name" || better < 0 ? 1 : -1; A.sort = k; draw(); } }, label + (A.sort === k ? (A.dir > 0 ? " ↑" : " ↓") : "")));
+    count.textContent = `${rows.length} players`;
+    fill(head, h("tr", {}, h("th"), ADVCOLS.map(([g, cols]) => [h("th", { class: "group", colspan: cols.length }, g), g === "Shooting" && h("th", { class: "group", colspan: 2 }, "Shooting luck")])),
+      h("tr", {}, th("name", "Player"), ADVCOLS.map(([g, cols]) => [cols.map(([k, label, , better], i) => th(k, label, !i, better)), g === "Shooting" && [th("three", "3P% vs expected", true), th("luck", "Luck")]])));
+    const write = (v, f, better) => (v === null ? "–" : A.mode !== "change" ? f(v) : h("span", { class: better ? tone(v * better * 10) : "" }, (v >= 0 ? "+" : "−") + f(Math.abs(v)).replace("%", "")));
+    fill(body, sorted.slice(0, PHONE.matches ? A.n : sorted.length).map((p) => h("tr", { onclick: () => openPlayer(p.id) }, h("td", {}, h("button", { class: "link" }, p.name), " ", badge(p), h("div", { class: "small muted" }, ownerName(p.owner))),
+      ADVCOLS.map(([g, cols]) => [cols.map(([k, , f, better], i) => h("td", { class: i ? "" : "first" }, write(get(p, k), f, better))),
+        g === "Shooting" && [h("td", { class: "first" }, p.luck?.three != null ? `${(100 * p.luck.three).toFixed(1)} vs ${(100 * p.luck.x3).toFixed(1)}` : "–"), h("td", {}, p.luck ? signed(p.luck.points, 1) : "–")]]))));
+    stack(table); more.hidden = !PHONE.matches || rows.length <= A.n;
+    const steady = rows.filter((p) => p.adv[0].gp >= 8 && p.adv[0].min >= 18), role = steady.filter((p) => p.adv[1].gp >= 15 && p.adv[1].usage != null).map((p) => ({ p, d: p.adv[0].usage - p.adv[1].usage }));
+    const card = (name, list, text) => h("div", { class: "card" }, h("h3", { style: "margin-top:0" }, name), list.length ? h("table", { class: "small" }, h("tbody", {}, list.slice(0, 6).map((x) => h("tr", {}, h("td", { style: "white-space:normal" }, who(x.p.id), h("div", { class: "muted" }, ownerName(x.p.owner))), h("td", {}, text(x)))))) : h("p", { class: "muted small" }, "Nobody in this filter."));
+    const lucky = steady.filter((p) => p.luck).map((p) => ({ p, d: p.luck.points })), lk = (x) => signed(x.d, 1) + " pts", rl = (x) => `${x.p.adv[1].usage.toFixed(0)}% → ${x.p.adv[0].usage.toFixed(0)}%`;
+    fill(lists, card("Likely to improve", lucky.filter((x) => x.d <= -0.5).sort((a, b) => a.d - b.d), lk), card("Likely to cool off", lucky.filter((x) => x.d >= 0.5).sort((a, b) => b.d - a.d), lk),
+      card("Bigger role", role.filter((x) => x.d >= 1.5).sort((a, b) => b.d - a.d), rl), card("Smaller role", role.filter((x) => x.d <= -1.5).sort((a, b) => a.d - b.d), rl));
+  };
+  const table = h("table", { class: "players adv" }, head, body), more = h("button", { class: "btn more", onclick: () => { A.n += 25; draw(); } }, "Show 25 more");
+  const select = (label, k, options, cast = String) => { const el = h("select", { "aria-label": label, onchange: () => { A[k] = cast(el.value); A.n = 25; draw(); } }, options.map(([v, t]) => h("option", { value: v }, t))); el.value = String(A[k]); return el; };
+  const search = h("input", { type: "search", placeholder: "Find a player", "aria-label": "Find a player", value: A.q, oninput: () => { A.q = search.value; draw(); } });
+  draw();
+  return [h("div", { class: "card" }, h("h2", {}, "Advanced stats"), h("p", { class: "small muted", style: "margin:0 0 10px" }, "How players are used and how well they play, beyond the nine categories. The filters also change the four lists below."),
+      h("div", { class: "filters", style: "margin:0" }, search, select("Owner", "owner", [["all", "Everyone"], [String(ME), "My team"], ["free", "Free agents"], ...Object.entries(D.teams).filter(([t]) => +t !== ME).map(([t, x]) => [t, x.name])]),
+        select("Position", "pos", [["all", "Any position"], ...["PG", "SG", "SF", "PF", "C"].map((x) => [x, x])]), select("Games played", "games", [[1, "1+ games"], [5, "5+ games"], [10, "10+ games"], [15, "15+ games"]], Number),
+        select("Season", "mode", [["now", "This year"], ["last", "Last year"], ["change", "Change from last year"]]), sortBy(A, ADVCOLS.flatMap(([, cols]) => cols.map(([k, label, , better]) => [k, label, better < 0 ? 1 : -1])).concat([["luck", "Luck", -1]]), draw), count)),
+    lists, h("div", { class: "card" }, h("div", { class: "scroll" }, table), more)];
+};
+
+const scorePage = () => {
+  const S = D.scorecard, open = S.moves.filter((m) => m.actual == null).length, weeks = Object.entries(S.weeks).reverse();
+  const tile = (label, big, small) => h("div", { class: "card tile" }, h("span", { class: "small muted" }, label), h("b", {}, big), h("span", { class: "small muted" }, small));
+  const names = (list) => list.join(" + ");
+  return [
+    h("div", { class: "tiles" }, tile("Suggestions graded", S.graded, `${open} still waiting`), tile("Really helped", S.graded ? `${S.helped} of ${S.graded}` : "–", "would have won you more"),
+      tile("Promised", S.graded ? signed(S.promised) : "–", "average, categories a week"), tile("Delivered", S.graded ? signed(S.got) : "–", "average, categories a week")),
+    h("div", { class: "cols" },
+      h("div", { class: "card" }, h("h2", {}, "Weekly forecasts"), weeks.length ? weeks.map(([n, w]) => h("div", { class: "move" }, h("div", { class: "head" }, h("strong", {}, `Week ${n} vs ${D.teams[w.opp].name}`), h("span", { class: "small muted" }, `forecast from ${dayName(w.date, { month: "short", day: "numeric" })}`)),
+        h("div", { class: "strip" }, CATS.map((c, i) => h("div", {}, h("div", { class: "l" }, c), h("div", { class: "n" }, Math.round(100 * w.cats[i]) + "%"), w.won && h("div", { class: w.won[i] === 1 ? "pos" : w.won[i] ? "" : "neg" }, w.won[i] === 1 ? "won" : w.won[i] ? "tied" : "lost")))),
+        h("p", { class: "small muted", style: "margin:8px 0 0" }, `Expected ${w.cats.reduce((a, b) => a + b).toFixed(1)} categories` + (w.won ? `, won ${w.won.reduce((a, b) => a + b)}.` : ". Graded when the week ends.")))) : h("p", { class: "muted" }, "The first forecast is saved with the next daily run.")),
+      h("div", { class: "card" }, h("h2", {}, "Are the percentages right?"), S.bands.length ? h("table", {}, h("thead", {}, h("tr", {}, ["Forecast said", "Categories", "Average forecast", "Really won"].map((x) => h("th", { "data-plain": true }, x)))),
+        h("tbody", {}, S.bands.map((b) => h("tr", {}, h("td", {}, `${Math.round(100 * b.from)} to ${Math.round(100 * b.to)}%`), h("td", {}, b.n), h("td", {}, Math.round(100 * b.said) + "%"), h("td", {}, Math.round(100 * b.won) + "%"))))) : h("p", { class: "muted" }, "Needs a finished week first. Expect about 5 weeks before this says much."))),
+    h("div", { class: "card" }, h("h2", {}, "Every suggestion"), S.moves.length ? brief(S.moves, 12, (m) => h("div", { class: "move" }, h("div", { class: "head" },
+      m.actual == null ? h("span", { class: "tag" }, "Waiting") : h("span", { class: "gain " + tone(m.actual) }, signed(m.actual)), h("span", {}, m.kind === "trade" ? "Trade " : "Drop ", h("strong", {}, names(m.names[0])), m.kind === "trade" ? " for " : " → add ", h("strong", {}, names(m.names[1])))),
+      h("div", { class: "small muted" }, `${dayName(m.date, { month: "short", day: "numeric" })} · promised ${signed(m.gain)} a week` + (m.actual == null ? ` · graded after ${S.wait} days` : m.final ? " · final" : ` · after ${m.days} days`)))) : h("p", { class: "muted" }, "Suggestions are saved with the next daily run."))];
+};
+
+const G = { who: "all", sort: "new", n: 25 };
+const gamesPage = () => {
+  const G_ = D.games ?? {}, body = h("tbody"), count = h("span", { class: "small muted", style: "align-self:center" });
+  const shots = (m, a) => `${m}-${a}`, cats = (g, sign) => g.cats.map((x, i) => [x, CATS[i]]).filter(([x]) => sign * x >= 0.02).sort((a, b) => sign * (b[0] - a[0])).slice(0, 2).map(([x, c]) => `${c} ${pts(x)}`).join(", ");
+  const draw = () => {
+    const rows = Object.entries(G_).filter(([id]) => G.who === "all" || id === G.who).flatMap(([id, gs]) => gs.map((g) => ({ id, g, n: gs.length })));
+    rows.sort((a, b) => (G.sort === "new" ? b.g.day.localeCompare(a.g.day) : G.sort === "best" ? b.g.value - a.g.value : G.sort === "worst" ? a.g.value - b.g.value : (b.g.usual ?? 0) - (a.g.usual ?? 0)));
+    count.textContent = `${rows.length} games`;
+    more.hidden = !PHONE.matches || rows.length <= G.n;
+    const often = (g, n) => `${g.often} of ${n} games this ${g.good ? "good or better" : "bad or worse"}`, pct = (x) => (x === null ? "–" : x + "%");
+    if (PHONE.matches) // one short card per game: a 19-column table can't fit a phone
+      return fill(list, rows.slice(0, G.n).map(({ id, g, n }) => {
+        const [fgm, fga, ftm, fta, tpm, p, r, a, st, b, to] = g.line;
+        return h("div", { class: "gm", onclick: () => openPlayer(id) },
+          h("div", { class: "gm-top" }, h("div", {}, h("button", { class: "link" }, P[id].name), h("div", { class: "small muted" }, `${dayName(g.day, { month: "short", day: "numeric" })} · ${g.opp} · ${g.min.toFixed(0)} min`)),
+            [["Score", g.score], ["Usual", g.usual]].map(([l, x]) => h("div", { class: "gm-pct" }, h("b", { class: x === null ? "" : tone(x - 50) }, pct(x)), h("span", { class: "small muted" }, l)))),
+          h("div", { class: "gm-line" }, [`${p} pts`, `${r} reb`, `${a} ast`, `${tpm} 3pm`, `${st} stl`, `${b} blk`, `${to} to`, `${shots(fgm, fga)} fg`, `${shots(ftm, fta)} ft`].map((x, i) => [i ? " · " : "", h("span", { style: "white-space:nowrap" }, x)])),
+          h("div", { class: "small muted" }, h("span", { class: tone(g.value) }, signed(g.value)), [cats(g, 1) && " · helped " + cats(g, 1), cats(g, -1) && " · hurt " + cats(g, -1)].filter(Boolean).join(""), " · " + often(g, n)));
+      }));
+    fill(body, rows.map(({ id, g, n }) => {
+      const [fgm, fga, ftm, fta, tpm, p, r, a, st, b, to] = g.line;
+      return h("tr", { onclick: () => openPlayer(id) }, h("td", {}, dayName(g.day, { month: "short", day: "numeric" })), h("td", {}, h("button", { class: "link" }, P[id].name)), h("td", {}, g.opp), h("td", {}, g.min.toFixed(0)),
+        [shots(fgm, fga), shots(ftm, fta), tpm, p, r, a, st, b, to].map((x) => h("td", {}, x)),
+        [g.score, g.usual].map((x) => h("td", { class: x === null ? "" : tone(x - 50) }, pct(x))), h("td", { class: tone(g.value) }, signed(g.value)),
+        h("td", { style: "text-align:left" }, cats(g, 1) || "–"), h("td", { style: "text-align:left" }, cats(g, -1) || "–"),
+        h("td", { style: "text-align:left" }, often(g, n)));
+    }));
+  };
+  const list = h("div"), more = h("button", { class: "btn more", onclick: () => { G.n += 25; draw(); } }, "Show 25 more");
+  const table = h("table", { class: "players games" }, h("thead", {}, h("tr", {}, ["Date", "Player", "Opp", "Min", "FG", "FT", "3PM", "PTS", "REB", "AST", "STL", "BLK", "TO", "Score", "Vs their usual", "Value", "Helped", "Hurt", "How often"].map((c) => h("th", {}, c)))), body);
+  const select = (label, k, options) => { const el = h("select", { "aria-label": label, onchange: () => { G[k] = el.value; G.n = 25; draw(); } }, options.map(([v, t]) => h("option", { value: v }, t))); el.value = G[k]; return el; };
+  if (!Object.keys(G_).length) return [h("div", { class: "card" }, h("h2", {}, "Game scores"), h("p", { class: "muted" }, "Game logs come with the next sync."))];
+  draw();
+  const about = "Every game your players have played this season. Value is the categories that one game added to an average week, over what a typical waiver pickup's game would have given. Score puts that value against every game on your team: 50% is a typical game, 90% beats about 9 in 10. Vs their usual does the same against the player's own games, so 50% is an average night for them. Both are read off a bell curve, so they stay between 1% and 99%. How often counts the player's own games this season, so with few games it is rough.";
+  return [h("div", { class: "card" }, h("h2", {}, "Game scores"),
+    PHONE.matches ? h("details", { class: "small muted", style: "margin:0 0 10px" }, h("summary", {}, "Every game your players have played. How the scores work"), about) : h("p", { class: "small muted", style: "margin:0 0 10px" }, about),
+    h("div", { class: "filters", style: "margin:0 0 10px" }, select("Player", "who", [["all", "All my players"], ...Object.keys(G_).sort((a, b) => P[a].name.localeCompare(P[b].name)).map((id) => [id, P[id].name])]),
+      select("Sort", "sort", [["new", "Newest first"], ["best", "Best first"], ["worst", "Worst first"], ["usual", "Best for the player"]]), count),
+    PHONE.matches ? list : h("div", { class: "scroll" }, table), more)];
+};
+
+// Each section: [heading, ...parts]. A part is a paragraph, or a list when it is an array.
+const DOCS = [
+  ["What it is", "An agent for one Yahoo 9-category head-to-head team. Every morning it reads the league, works out which moves would win more categories, writes a short to-do list and sends it to your phone. It never adds, drops or trades by itself: you, or Claude after you say yes in chat, make every move on Yahoo. The one thing it may press is Yahoo's own Start Active Players button, and only when asked."],
+  ["When things run", [
+    "10 AM Toronto, every day (server): sync the league, run the models, grade old suggestions, have the AI write the advice, save this dashboard and reports/<date>.md, commit the report to GitHub, send the to-do list to your phone. If any step fails, your phone gets an alert instead.",
+    "Every 30 minutes from 11:30 AM to 10:30 PM (server): if one of your players tips off in the next 5 to 35 minutes, it reads your lineup and alerts you when a starter is out, a player with a game sits on the bench while a spot is free, or a starter is questionable.",
+    "All the time: this dashboard. A push to GitHub's main branch redeploys it within a minute. The page reads its data fresh on every load.",
+    "On the laptop: the same commands by hand (fantasy.py --help), and Claude in this folder for anything that needs judgment."]],
+  ["Where the data comes from", [
+    "Yahoo, through a signed-in browser (Yahoo no longer gives new apps its API): every roster and free agent, Yahoo's rest-of-season projections, season, last-30-day and last-year stats, preseason ranks, the draft, every add, drop and trade, each finished week's category totals, this week's live score, your lineup, adds used, injury tags and player news. Only Yahoo's cookies are kept, in data/session.json, and that file is never served by the page or committed.",
+    "Basketball-Reference: per-game stats for this season and the two before, advanced stats (usage, true shooting, assist, rebound, steal and block rates, PER, BPM, VORP, win shares) for this season and last, and season totals.",
+    "ESPN's public pages: the NBA schedule for this matchup, injury return dates, and every game your players have played this season (for Game scores).",
+    "Nothing else. The daily job doesn't search the web, so news is only Yahoo's player notes."]],
+  ["Two projections, and why", "Every player gets two separate guesses at his per-game stats. A move has to help under both, so a pickup that only looks good because of one source's quirk is skipped.", [
+    "A: Yahoo's rest-of-season projection (half the weight), this season's averages (30%) and the last 30 days (20%). How much he'll play comes from Yahoo's projected games. An injured player without a projection uses last year at 30% availability.",
+    "B: Basketball-Reference, with luck taken out. Shooting is pulled toward the player's own last two seasons (and a league average), so a hot 45% from three in 15 games counts for less than it shows. Minutes and per-minute stats are pulled toward last year until enough games are played; steals and blocks need more minutes before they count, because they swing more.",
+    "Players are ranked by adding up their z-scores in the 9 categories against the best 130 players. FG% and FT% count by volume: 50% on 20 shots moves your team more than 60% on 4."]],
+  ["How a week is modelled", [
+    "A team's week: 13 roster spots filled best player first, 3.4 games per player per week, scaled by how much each is expected to play. Empty spots get a waiver-level player (the average of the 15 best free agents) at 90%.",
+    "Your own team's totals can be scaled per stat by the calibration in config.json. Right now your assists are counted at 95%.",
+    "Win chance per category: your expected total against each other team's, with the usual week-to-week swing on both sides, read off a bell curve. FG% and FT% use made and attempted shots. On top of each stat's own swing, 7.5% is added for weeks when teams play more or fewer games.",
+    "Chance to win a matchup: the chance of taking at least 5 of the 9 categories.",
+    "Categories a week: the sum of the 9 win chances. +0.10 means one extra category won every 10 weeks. That's a good waiver move; under +0.05 is noise.",
+    "The swings were set by hand, not fitted. Checked against your league's real weeks in December, measured in assists: steals, threes, turnovers, made shots and made free throws are close to the real worth; points and rebounds are counted about a quarter too high, and blocks about a fifth too low."]],
+  ["What a player is worth", [
+    "Value to you: put him on your team in place of your weakest player (or, if he's already yours, compare with a waiver pickup in his spot), then measure the change in your 9 win chances against the other 11 teams.",
+    "To an average team: the same, on a made-up team with the league's average strengths. If he's worth more to you, he fits your gaps.",
+    "Type: how many categories the help is spread over. Specialist is one or two, Helps a few is about three or four, All-rounder is more, and Replacement level is under +0.03 a week.",
+    "Shooting luck: his shooting now against what his own history says to expect, turned into points a game. Big gaps usually close.",
+    "The notes on each player are worked out from these numbers: hot or cold streaks, minutes and role changes, what he costs in a trade."]],
+  ["What other managers think a player is worth", "Trades need the other manager to say yes, and they judge players by reputation, not by your categories. So each player also gets a price:", [
+    "Seen as: 45% preseason rank, 30% last-30-day rank and 25% season rank. A hurt star is priced near where he was drafted, because that's how owners treat him.",
+    "Trade value: 100 for the very top, falling smoothly with that rank.",
+    "Untouchable on other teams: their best player, anyone seen in the top 25, anyone scoring 24 or more a game, or a hurt top-12 pick. Never asked for.",
+    "Strong offer: their top 3, the top 42, 22+ points a game, a hurt top-60 pick, or a top-60 player with no reason to sell.",
+    "Attainable: everyone else. Reasons to sell are listed: slumping since preseason, not drafted by this manager, injured, deep on the bench.",
+    "Your own players are Keep (your untouchable list, set on My team) or Chip. Keep players are never offered, dropped or suggested for sale, and the AI is told the same."]],
+  ["Waiver moves", "Every pair of one of your non-untouchable players and one of the 40 best free agents. A swap is listed only if it helps under both projections, best first. Waiver moves are judged on the rest of the season; This week has the plan for this matchup."],
+  ["Trades", [
+    "Searched: 1 for 1, 2 for 1 and 2 for 2, with every team except the ones on your no-trade list, never using your Keep players or their stars.",
+    "Fair: they must get between 0.95 and 2 times the trade value they give up, judged by their eyes. Your best piece must be close to theirs, so two spare parts can't buy one good player. A near-even deal also needs a reason for them to sell.",
+    "Good for you: at least +0.02 categories a week under both projections, and assists must not get worse (protect in config.json). The suggested trades with and without that rule are both shown.",
+    "Not bad for them: their own categories can't drop more than 0.08 a week.",
+    "If you send more players than you get, your open spot is filled with the best free agent, and that's included in the gain.",
+    "Chance they accept: a guess from fairness, how much it helps them, how often they trade and how many reasons they have to sell. Use it for ordering, not as a real probability.",
+    "What it might take (on a player): the single fair offer from your tradeable players that helps you most for that one player, if one exists.",
+    "The checker scores any trade or add/drop you type in, for both sides, with warnings."]],
+  ["This week", [
+    "Starts from Yahoo's live totals and adds every game still to be played, day by day, from ESPN's schedule. A game in progress counts by the clock.",
+    "Chance each player plays a game: 95% if healthy, 60% if questionable (90% after his expected return), 0% if out (50% after his expected return date from ESPN).",
+    "Each day, the best players who can play are fitted into your 10 lineup spots by position, the way Yahoo's slots allow.",
+    "Best use of your adds: picked one at a time, each with the drop and the first day the new player should be in your lineup. An add must help this week in both projections, and it's judged on this week plus 3 times its season gain, so a one-week rental can't cost you a better player. It never suggests using more adds than you have left."]],
+  ["Game scores", [
+    "Value: one real game put in place of a waiver pickup's game in your average week, measured the same way as everything else: the change in your 9 win chances. A pickup's game is about 10 points, 4.5 rebounds, 2.6 assists, 1 steal, 0.6 blocks, 1.3 threes and 1.4 turnovers, so a game with no steals or blocks always loses something there.",
+    "Score: that value against every game your players have played, on a bell curve, from 1% to 99%. Vs their usual: the same against the player's own games.",
+    "How often: a plain count of the player's own games this season at least this good, or this bad.",
+    "It's 9-category value, not how good the game was as basketball. Scarce stats count most: in your league one steal is worth about 4 assists and one block about 5, and a missed free throw costs about as much as 5 assists."]],
+  ["League and scouting", [
+    "Strengths: for every finished week, the share of the other teams each team would have beaten in each category. Shown for the season, the last 3 weeks and the projected rest of the season.",
+    "Deserved: the categories a team would have won on its numbers against an average opponent, against what it really won. The gap is schedule luck.",
+    "Each scouting report covers rising and falling categories, how many shots and adds they use, their trades and draft, and how your team matches up against them."]],
+  ["Scorecard: does it work?", [
+    "Every day the top 3 waiver moves and top 3 trades are saved with each player's stats at that moment, whether you make them or not.",
+    "After 7 days each is graded on what the players really did since, in the same categories-a-week units. The grade becomes final after 28 days.",
+    "Each week's forecast (your chance in every category) is saved and checked when the week ends. If the forecasts are right, categories called at 70% should be won about 70% of the time."]],
+  ["The AI", [
+    "Two small OpenAI calls a day (gpt-6-luna), capped at about half a cent a day together. One writes the to-do list from the day's numbers and your players' news. The other writes one sentence of advice per player.",
+    "They get only the numbers and the news, and are told to treat both as data, never invent anything, never call a trade chance a probability, and never suggest selling a Keep player.",
+    "If the AI fails, the numbers are still published, with a note saying the summary is missing. Clicking around the page never calls the AI."]],
+  ["What you can change", [
+    "Your untouchable list, on My team. It's saved in data/settings.json and everything is recalculated right away.",
+    "In config.json: teams you won't trade with, categories that must not get worse in a trade, your lineup slots and the calibration.",
+    "Nothing on this page can change anything on Yahoo."]],
+  ["Limits", [
+    "Week-to-week swings are estimated, not fitted to your league, so trust the order of moves more than the decimals.",
+    "The trade acceptance chance is a guess.",
+    "The models know nothing beyond Yahoo's notes: a role change or injury reported elsewhere this morning isn't in the numbers. Check the news before a move.",
+    "Game scores use about 20 games a player, so How often and Vs their usual are rough."]],
+];
+const docsPage = () => {
+  const body = (parts) => parts.map((x) => (Array.isArray(x) ? h("ul", {}, x.map((li) => h("li", { style: "margin:5px 0" }, li))) : h("p", { style: "margin:0 0 8px" }, x)));
+  if (PHONE.matches) // sections fold shut on a phone, so the whole list of topics fits on one screen
+    return [h("div", { class: "card" }, h("h2", {}, "How it works"), h("p", { class: "small muted", style: "margin:0" }, "Every part of the agent. Tap a topic to open it.")),
+      h("div", { class: "card docs" }, DOCS.map(([title, ...parts]) => h("details", {}, h("summary", {}, title), h("div", {}, body(parts)))))];
+  const cards = DOCS.map(([title, ...parts]) => h("div", { class: "card" }, h("h2", {}, title),
+    parts.map((x) => (Array.isArray(x) ? h("ul", {}, x.map((li) => h("li", { style: "margin:5px 0" }, li))) : h("p", { style: "margin:0 0 8px" }, x)))));
+  return [h("div", { class: "card" }, h("h2", {}, "How it works"), h("p", { class: "small muted", style: "margin:0 0 10px" }, "Every part of the agent, from where the numbers come from to how each suggestion is made."),
+    h("div", { class: "chips" }, DOCS.map(([title], i) => h("button", { class: "chip", onclick: () => cards[i].scrollIntoView({ behavior: "smooth" }) }, title)))), ...cards];
+};
+
+const TABS = { today: ["Today", today], week: ["This week", thisWeek], team: ["My team", myTeam], moves: ["Trades and moves", moves], players: ["Players", players], advanced: ["Advanced", advancedPage], games: ["Game scores", gamesPage], value: ["Value map", valueMap], league: ["League", league], score: ["Scorecard", scorePage], docs: ["How it works", docsPage] };
+function go(tab) {
+  if (location.hash.slice(1) !== tab) history.pushState(null, "", "#" + tab);
+  $("tabs").replaceChildren(...Object.entries(TABS).map(([k, [label]]) => h("button", { role: "tab", "aria-selected": String(k === tab), onclick: () => { go(k); scrollTo(0, 0); } }, label)));
+  $("tabs").querySelector("[aria-selected=true]").scrollIntoView({ inline: "center", block: "nearest" });
+  fill($("app"), TABS[tab][1]());
+}
+const fromHash = () => go(TABS[location.hash.slice(1)] ? location.hash.slice(1) : "today");
+addEventListener("popstate", fromHash);
+PHONE.addEventListener("change", fromHash);
+$("team").textContent = D.teams[ME].name;
+$("when").textContent = "Updated " + new Date(D.synced).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+fromHash();
+document.querySelector("header").style.setProperty("--above-tabs", $("tabs").offsetTop + "px");
+</script>
+</body>
+</html>

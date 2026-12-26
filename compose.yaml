@@ -1,0 +1,16 @@
+# The dashboard has no password. Publish it only on localhost (default) or a private address (BIND_IP in .env).
+services:
+  web:
+    image: fantasyball
+    build: .
+    command: ["web", "--host", "0.0.0.0"]
+    restart: unless-stopped
+    user: "1000:1000" # the server user, so reports and the session file stay theirs
+    volumes: ["./data:/app/data"]
+    ports: ["${BIND_IP:-127.0.0.1}:8098:8098"]
+  agent: # started once a day by server/run-daily.sh
+    image: fantasyball
+    profiles: [job]
+    user: "1000:1000"
+    volumes: ["./data:/app/data", "./reports:/app/reports"]
+    environment: [OPENAI_API_KEY]

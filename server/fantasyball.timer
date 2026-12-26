@@ -1,0 +1,10 @@
+[Unit]
+Description=Fantasy basketball daily report at 10 AM Toronto
+
+[Timer]
+OnCalendar=*-*-* 10:00:00 America/Toronto
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

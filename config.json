@@ -1,0 +1,23 @@
+{
+  "league_id": 0,
+  "team_id": 1,
+  "season": 2026,
+  "untouchable": [
+    "Nikola Jokić"
+  ],
+  "no_trade_teams": [],
+  "protect": [],
+  "slots": [
+    "PG",
+    "SG",
+    "G",
+    "SF",
+    "PF",
+    "F",
+    "C",
+    "C",
+    "Util",
+    "Util"
+  ],
+  "calibration": {}
+}

@@ -1,0 +1,8 @@
+.venv/
+.profile/
+data/*
+!data/.gitkeep
+__pycache__/
+.env
+reports/*
+!reports/.gitkeep

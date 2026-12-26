@@ -1,0 +1,7 @@
+[Unit]
+Description=Fantasy basketball lineup check before games
+
+[Service]
+Type=oneshot
+TimeoutStartSec=8min
+ExecStart=/bin/bash %h/projects/fantasyball/server/run-pregame.sh
