@@ -17,8 +17,10 @@ ROOT = Path(__file__).parent
 PROFILE = ROOT / ".profile"
 SESSION = ROOT / "data" / "session.json"  # Yahoo cookies: as good as a password, never commit it
 DATA = ROOT / "data" / "league.json"
-CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-CHANNEL = "chrome" if os.name == "nt" else None  # the server uses Playwright's own Chromium
+CHROME = ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" if sys.platform == "darwin"
+          else r"C:\Program Files\Google\Chrome\Application\chrome.exe")
+# Your own computer uses installed Chrome; the server uses Playwright's own Chromium.
+CHANNEL = "chrome" if os.name == "nt" or sys.platform == "darwin" else None
 YAHOO = "https://basketball.fantasysports.yahoo.com/nba"
 
 

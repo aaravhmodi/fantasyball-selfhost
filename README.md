@@ -15,7 +15,7 @@ It reads your Yahoo league (9-category, head-to-head) and works out which moves 
 ![Yahoo: you make the moves](https://img.shields.io/badge/Yahoo%3A_you_make_the_moves-6001D2?style=flat-square)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 
-[What it does](#what-it-does) · [Set it up](#set-it-up) · [Run it every day](#run-it-every-day) · [Commands](#commands) · [Limits](#limits)
+[What it does](#what-it-does) · [Set it up](#set-it-up) · [Keep it up to date](#keep-it-up-to-date) · [Commands](#commands) · [Limits](#limits)
 
 <img src="docs/demo.webp" width="880" alt="Demo video of fantasyball">
 
@@ -104,9 +104,40 @@ uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 .venv/Scripts/python.exe fantasy.py rebuild && .venv/Scripts/python.exe fantasy.py web   # http://127.0.0.1:8098
 ```
 
-## Run it every day
+## Keep it up to date
 
-On a Linux server with Docker, so the list is ready each morning.
+Pick one. Most people want the first.
+
+### Option A: on your own computer, when you feel like it
+
+No server, Docker or schedule. Do the [setup](#set-it-up) once, then whenever you want fresh numbers, run these from the project folder.
+
+**Windows (PowerShell)**
+
+```powershell
+$env:OPENAI_API_KEY = "sk-..."                 # for the written advice; once per terminal
+.venv\Scripts\python.exe fantasy.py daily      # reads Yahoo and works out today's moves
+.venv\Scripts\python.exe fantasy.py web        # open http://127.0.0.1:8098, Ctrl+C to stop
+```
+
+**macOS or Linux** (needs Google Chrome on macOS)
+
+```sh
+export OPENAI_API_KEY=sk-...
+.venv/bin/python fantasy.py daily
+.venv/bin/python fantasy.py web
+```
+
+- Without a key everything still works, except the written to-do list.
+- If it says you are not signed in to Yahoo, run `fantasy.py login` again.
+- Close to tip-off, `fantasy.py pregame --force` checks for a starter who is out or benched.
+- For the latest code: `git pull --autostash`, which keeps your `config.json` edits.
+
+Nothing runs or alerts you unless you run it.
+
+### Option B: on a Linux server, automatically every morning
+
+With Docker, so the list is ready each day.
 
 ```sh
 # on the server

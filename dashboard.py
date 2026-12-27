@@ -29,6 +29,7 @@ def config():
 
 def write(path, data):
     """Replace the file in one step, so a page loading at the same moment never sees half of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)  # a fresh clone has no reports/ yet
     tmp = path.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False), "utf-8")
     tmp.replace(path)
