@@ -25,6 +25,12 @@ It reads your Yahoo league (9-category, head-to-head) and works out which moves 
 
 </div>
 
+## Architecture diagram
+
+[![Architecture diagram of aaravhmodi/fantasyball-selfhost](https://gitdiagram.com/aaravhmodi/fantasyball-selfhost/diagram.png)](https://gitdiagram.com/aaravhmodi/fantasyball-selfhost)
+
+Drawn from the code by [GitDiagram](https://gitdiagram.com/aaravhmodi/fantasyball-selfhost). Click the picture to explore it.
+
 ## What it does
 
 Every morning it reads rosters, free agents, projections and trade history from Yahoo, adds shooting and role stats from Basketball-Reference, and tells you what to do.
