@@ -17,9 +17,9 @@ It reads your Yahoo league (9-category, head-to-head) and works out which moves 
 
 [What it does](#what-it-does) · [Set it up](#set-it-up) · [Run it every day](#run-it-every-day) · [Commands](#commands) · [Limits](#limits)
 
-<a href="docs/demo.mp4"><img src="docs/demo.webp" width="880" alt="Demo video of fantasyball"></a>
+<img src="docs/demo.webp" width="880" alt="Demo video of fantasyball">
 
-<p><a href="docs/demo.mp4"><b>▶ Watch the 33-second demo</b></a></p>
+<p><a href="docs/demo.mp4?raw=true">Download the 33-second demo as MP4</a></p>
 
 <sub>Every screenshot shows a made-up league and players.</sub>
 
