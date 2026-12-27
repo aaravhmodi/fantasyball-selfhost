@@ -25,12 +25,6 @@ It reads your Yahoo league (9-category, head-to-head) and works out which moves 
 
 </div>
 
-## Architecture diagram
-
-[![Architecture diagram of aaravhmodi/fantasyball-selfhost](https://gitdiagram.com/aaravhmodi/fantasyball-selfhost/diagram.png)](https://gitdiagram.com/aaravhmodi/fantasyball-selfhost)
-
-Drawn from the code by [GitDiagram](https://gitdiagram.com/aaravhmodi/fantasyball-selfhost). Click the picture to explore it.
-
 ## What it does
 
 Every morning it reads rosters, free agents, projections and trade history from Yahoo, adds shooting and role stats from Basketball-Reference, and tells you what to do.
@@ -214,6 +208,82 @@ flowchart LR
 ```
 
 Each move has to help under two separate projections, one of which strips out shooting luck. Only Yahoo's cookies are saved, in `data/session.json`, which Git ignores, as it does `reports/`. Yahoo no longer gives new apps access to its fantasy API, which is why this uses a browser. **Check Yahoo's and Basketball-Reference's terms before running it: both are read by automation.**
+
+<!-- architecture-diagram -->
+### Architecture diagram
+
+```mermaid
+flowchart TD
+
+subgraph group_data_collection["Data collection"]
+  node_chrome_session_scraper["Chrome session scraper<br/>[browser.py]"]
+  node_league_and_stats_scrapers["League and stats scrapers<br/>[yahoo.js]"]
+  node_local_data_store[("Local data store<br/>[dashboard.py]")]
+end
+
+subgraph group_model["Model"]
+  node_category_win_model["Category win model<br/>[model.py]"]
+  node_team_scouting_report["Team scouting report<br/>[scout.py]"]
+  node_weekly_matchup_projection["Weekly matchup projection<br/>[week.py]"]
+  node_trade_scorecard["Trade scorecard<br/>[scorecard.py]"]
+end
+
+subgraph group_daily_workflow["Daily workflow"]
+  node_sync_and_report_cli["Sync and report CLI<br/>[fantasy.py]"]
+  node_written_advice_generator["Written advice generator<br/>[ai.py]"]
+end
+
+subgraph group_dashboard["Dashboard"]
+  node_dashboard_server["Dashboard server<br/>[dashboard.py]"]
+  node_matchup_page["Matchup page<br/>[matchup.js]"]
+end
+
+node_fantasy_manager(("Fantasy manager"))
+node_basketball_reference{{"Basketball-Reference"}}
+node_openai{{"OpenAI"}}
+
+node_fantasy_manager -->|"run daily report"| node_sync_and_report_cli
+node_sync_and_report_cli -->|"sign in to Yahoo"| node_chrome_session_scraper
+node_chrome_session_scraper -->|"fetch league data"| node_league_and_stats_scrapers
+node_league_and_stats_scrapers -->|"save league snapshot"| node_local_data_store
+node_basketball_reference -->|"fetch shooting stats"| node_league_and_stats_scrapers
+node_sync_and_report_cli -->|"evaluate moves"| node_category_win_model
+node_sync_and_report_cli -->|"project week"| node_weekly_matchup_projection
+node_sync_and_report_cli -->|"write advice"| node_written_advice_generator
+node_sync_and_report_cli -->|"serve dashboard"| node_dashboard_server
+node_dashboard_server -->|"load saved data"| node_local_data_store
+node_dashboard_server -->|"show this week"| node_weekly_matchup_projection
+node_dashboard_server -->|"check trade"| node_trade_scorecard
+node_dashboard_server -->|"render matchup"| node_matchup_page
+node_written_advice_generator -->|"generate advice"| node_openai
+node_weekly_matchup_projection -->|"score categories"| node_category_win_model
+node_team_scouting_report -->|"uses"| node_category_win_model
+
+click node_chrome_session_scraper "https://github.com/aaravhmodi/fantasyball-selfhost/blob/main/browser.py"
+click node_league_and_stats_scrapers "https://github.com/aaravhmodi/fantasyball-selfhost/blob/main/yahoo.js"
+click node_local_data_store "https://github.com/aaravhmodi/fantasyball-selfhost/blob/main/dashboard.py"
+click node_category_win_model "https://github.com/aaravhmodi/fantasyball-selfhost/blob/main/model.py"
+click node_team_scouting_report "https://github.com/aaravhmodi/fantasyball-selfhost/blob/main/scout.py"
+click node_weekly_matchup_projection "https://github.com/aaravhmodi/fantasyball-selfhost/blob/main/week.py"
+click node_trade_scorecard "https://github.com/aaravhmodi/fantasyball-selfhost/blob/main/scorecard.py"
+click node_sync_and_report_cli "https://github.com/aaravhmodi/fantasyball-selfhost/blob/main/fantasy.py"
+click node_written_advice_generator "https://github.com/aaravhmodi/fantasyball-selfhost/blob/main/ai.py"
+click node_dashboard_server "https://github.com/aaravhmodi/fantasyball-selfhost/blob/main/dashboard.py"
+click node_matchup_page "https://github.com/aaravhmodi/fantasyball-selfhost/blob/main/matchup.js"
+
+classDef toneNeutral fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a
+classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
+classDef toneAmber fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
+classDef toneMint fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
+classDef toneRose fill:#ffe4e6,stroke:#e11d48,stroke-width:1.5px,color:#881337
+classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
+classDef toneTeal fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#134e4a
+class node_chrome_session_scraper,node_league_and_stats_scrapers,node_local_data_store toneBlue
+class node_category_win_model,node_team_scouting_report,node_weekly_matchup_projection,node_trade_scorecard toneAmber
+class node_sync_and_report_cli,node_written_advice_generator toneMint
+class node_dashboard_server,node_matchup_page toneRose
+class node_fantasy_manager,node_basketball_reference,node_openai toneIndigo
+```
 
 ## Limits
 
