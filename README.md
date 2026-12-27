@@ -66,6 +66,8 @@ How much each player would help you, and over how many categories.
 
 Realistic trades where the other manager gets fair value, a checker for any offer, and a short written to-do list. Every suggestion is graded later.
 
+<img src="docs/trades.png" alt="Suggested trades and waiver moves, with the effect on each category">
+
 </td>
 </tr>
 </table>
