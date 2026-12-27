@@ -21,7 +21,7 @@ It reads your Yahoo league (9-category, head-to-head) and works out which moves 
 
 <p><a href="docs/demo.mp4?raw=true">Download the 46-second demo as MP4</a></p>
 
-<sub>The video is my real league. The screenshots below use a made-up league and players.</sub>
+<sub>The video and screenshots are from my real league.</sub>
 
 </div>
 
@@ -37,7 +37,7 @@ Every morning it reads rosters, free agents, projections and trade history from 
 
 Your chance in every category from the live score, the NBA schedule and injuries, and the best use of your adds.
 
-<img src="docs/week.png" alt="Category-by-category win chances and suggested adds">
+<img src="docs/week.png" alt="Category-by-category win chances for this week's matchup">
 
 </td>
 <td width="50%" valign="top">
@@ -69,6 +69,12 @@ Realistic trades where the other manager gets fair value, a checker for any offe
 </td>
 </tr>
 </table>
+
+**League**
+
+Where every team is strong and weak, so you know who to trade with.
+
+<img src="docs/league.png" width="880" alt="Every team's chance to win each category">
 
 ## Set it up
 
