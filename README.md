@@ -19,9 +19,9 @@ It reads your Yahoo league (9-category, head-to-head) and works out which moves 
 
 <img src="docs/demo.webp" width="880" alt="Demo video of fantasyball">
 
-<p><a href="docs/demo.mp4?raw=true">Download the 33-second demo as MP4</a></p>
+<p><a href="docs/demo.mp4?raw=true">Download the 46-second demo as MP4</a></p>
 
-<sub>Every screenshot shows a made-up league and players.</sub>
+<sub>The video is my real league, with the other teams renamed. The screenshots below use a made-up league and players.</sub>
 
 </div>
 
