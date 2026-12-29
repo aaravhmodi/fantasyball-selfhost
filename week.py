@@ -7,7 +7,7 @@ import numpy as np
 
 from model import MODELS, OUT, STATS, five_or_more, key, swing
 
-FITS = {"G": {"PG", "SG"}, "F": {"SF", "PF"}, "Util": {"PG", "SG", "SF", "PF", "C"}}
+FITS = {"G": {"PG", "SG"}, "F": {"SF", "PF"}, "SG/SF": {"SG", "SF"}, "G/F": {"PG", "SG", "SF", "PF"}, "PF/C": {"PF", "C"}, "F/C": {"SF", "PF", "C"}, "Util": {"PG", "SG", "SF", "PF", "C"}}
 GAME = timedelta(hours=2.5)
 MIN_GAIN = 0.05  # categories; smaller gains aren't worth an add
 WEEKS_AFTER = 3  # an add is judged on this week plus this many more, so a one-week rental can't cost you a better player

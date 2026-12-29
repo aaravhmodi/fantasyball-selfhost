@@ -147,6 +147,8 @@ def five_or_more(table):
 
 class League:
     def __init__(self, data, cfg):
+        if data.get("slots"):  # ESPN says what the lineup looks like; for Yahoo it comes from config.json
+            cfg = {**cfg, "slots": data["slots"]}
         self.cfg, self.me = cfg, cfg["team_id"]
         self.draft, self.status = data["draft"], data["status"]
         self.trades = Counter(m["team"] for m in data["moves"] if m["type"] == "trade")

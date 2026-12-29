@@ -15,4 +15,4 @@ if ! found=$(docker compose run --rm -T agent pregame 2> "$log"); then
   exit 1
 fi
 [ -z "$found" ] && exit 0
-notify 4 basketball "Check your fantasy lineup" "$found" "https://basketball.fantasysports.yahoo.com/nba"
+notify 4 basketball "Check your fantasy lineup" "$found" "$(grep -q '"platform": "espn"' config.json && echo https://fantasy.espn.com/basketball/ || echo https://basketball.fantasysports.yahoo.com/nba)"

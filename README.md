@@ -6,13 +6,13 @@
 
 **A morning to-do list for your fantasy basketball team.**
 
-It reads your Yahoo league (9-category, head-to-head) and works out which moves win more categories.<br>It never adds, drops or trades on its own.
+It reads your Yahoo or ESPN league (9-category, head-to-head) and works out which moves win more categories.<br>It never adds, drops or trades on its own.
 
 ![Python 3.11+](https://img.shields.io/badge/Python_3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![OpenAI: about half a cent a day](https://img.shields.io/badge/OpenAI%3A_about_half_a_cent_a_day-412991?style=flat-square)
-![Yahoo: you make the moves](https://img.shields.io/badge/Yahoo%3A_you_make_the_moves-6001D2?style=flat-square)
+![Yahoo and ESPN](https://img.shields.io/badge/Yahoo_%2B_ESPN-you_make_the_moves-6001D2?style=flat-square)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 
 [What it does](#what-it-does) · [Set it up](#set-it-up) · [Keep it up to date](#keep-it-up-to-date) · [Commands](#commands) · [Limits](#limits)
@@ -27,7 +27,7 @@ It reads your Yahoo league (9-category, head-to-head) and works out which moves 
 
 ## What it does
 
-Every morning it reads rosters, free agents, projections and trade history from Yahoo, adds shooting and role stats from Basketball-Reference, and tells you what to do.
+Every morning it reads rosters, free agents, projections and trade history from your league, adds shooting and role stats from Basketball-Reference, and tells you what to do.
 
 <table>
 <tr>
@@ -88,16 +88,25 @@ You need [`uv`](https://docs.astral.sh/uv/), Google Chrome and an OpenAI key (fo
 git clone https://github.com/aaravhmodi/fantasyball-selfhost && cd fantasyball-selfhost
 ```
 
-In `config.json`, set `league_id` and `team_id`, the two numbers in your team's address (`basketball.fantasysports.yahoo.com/nba/<league_id>/<team_id>`). List players you never want traded in `untouchable`, and make `slots` match your league's lineup.
+In `config.json`, set `platform`, `league_id` and `team_id`. The two numbers are in your team page's address:
+
+| `platform` | Team page address | `slots` |
+|---|---|---|
+| `yahoo` | `basketball.fantasysports.yahoo.com/nba/<league_id>/<team_id>` | make it match your league's lineup |
+| `espn` | `fantasy.espn.com/basketball/team?leagueId=<league_id>&teamId=<team_id>` | read from your league |
+
+`season` is the year the NBA season starts. List players you never want traded in `untouchable`.
 
 **2. Install, sign in and read your league.** Windows paths shown; on macOS or Linux use `.venv/bin/python`.
 
 ```sh
 uv venv --python 3.11 .venv
 uv pip install --python .venv/Scripts/python.exe -r requirements.txt
-.venv/Scripts/python.exe fantasy.py login   # opens Chrome: sign in to Yahoo yourself
+.venv/Scripts/python.exe fantasy.py login   # opens Chrome: sign in to Yahoo or ESPN yourself
 .venv/Scripts/python.exe fantasy.py sync
 ```
+
+A public ESPN league can skip `login`.
 
 **3. Look at the results.**
 
@@ -118,7 +127,7 @@ No server, Docker or schedule. Do the [setup](#set-it-up) once, then whenever yo
 
 ```powershell
 $env:OPENAI_API_KEY = "sk-..."                 # for the written advice; once per terminal
-.venv\Scripts\python.exe fantasy.py daily      # reads Yahoo and works out today's moves
+.venv\Scripts\python.exe fantasy.py daily      # reads your league and works out today's moves
 .venv\Scripts\python.exe fantasy.py web        # open http://127.0.0.1:8098, Ctrl+C to stop
 ```
 
@@ -131,7 +140,7 @@ export OPENAI_API_KEY=sk-...
 ```
 
 - Without a key everything still works, except the written to-do list.
-- If it says you are not signed in to Yahoo, run `fantasy.py login` again.
+- If it says you are not signed in, or your ESPN league is private, run `fantasy.py login` again.
 - Close to tip-off, `fantasy.py pregame --force` checks for a starter who is out or benched.
 - For the latest code: `git pull --autostash`, which keeps your `config.json` edits.
 
@@ -148,7 +157,7 @@ cp .env.example .env        # OpenAI key; optional BIND_IP and NOTIFY_CMD
 nano config.json            # as in step 1
 docker compose up -d --build
 
-# on your own computer: sign in to Yahoo and copy the session to the server
+# on your own computer: sign in and copy the session to the server
 .venv/Scripts/python.exe fantasy.py login --server you@yourserver:projects/fantasyball
 
 # back on the server: first run, then schedule it
@@ -157,7 +166,7 @@ mkdir -p ~/.config/systemd/user && cp server/*.service server/*.timer ~/.config/
 systemctl --user daemon-reload && systemctl --user enable --now fantasyball.timer fantasyball-pregame.timer
 ```
 
-`run-daily.sh` writes the daily report; `run-pregame.sh` warns you if a player about to play is out or benched. Set `NOTIFY_CMD` to a script of yours to get both on your phone. Run `login --server` again when Yahoo signs you out, and rebuild after editing `config.json`. The dashboard has no password, so keep it on localhost or a private address.
+`run-daily.sh` writes the daily report; `run-pregame.sh` warns you if a player about to play is out or benched. Set `NOTIFY_CMD` to a script of yours to get both on your phone. Run `login --server` again when the site signs you out, and rebuild after editing `config.json`. The dashboard has no password, so keep it on localhost or a private address.
 
 ## Commands
 
@@ -172,7 +181,7 @@ systemctl --user daemon-reload && systemctl --user enable --now fantasyball.time
 | `player "Name"` | Usage, shooting and role, this year and last |
 | `lineup` | Today's lineup and who is benched with a game |
 | `pregame --force` | Refreshes the score and lists lineup problems now |
-| `lineup --apply` | Presses Yahoo's Start Active Players button first |
+| `lineup --apply` | Presses Yahoo's Start Active Players button first (Yahoo only) |
 | `web` | Serves the dashboard at http://127.0.0.1:8098 |
 | `daily` | What the server runs: sync, AI advice, dashboard, then `reports/<date>.md` |
 
@@ -198,7 +207,7 @@ Every heading and column that needs explaining has an info icon to hover over or
 
 ```mermaid
 flowchart LR
-  Y[Yahoo, your signed-in session] --> D[(data/)]
+  Y[Yahoo or ESPN, your league] --> D[(data/)]
   BR[Basketball-Reference] --> D
   D --> M[Model<br/>category win chances]
   M --> O[OpenAI<br/>writes the advice]
@@ -207,10 +216,12 @@ flowchart LR
   O --> N([To-do list on your phone])
 ```
 
-Each move has to help under two separate projections, one of which strips out shooting luck. Only Yahoo's cookies are saved, in `data/session.json`, which Git ignores, as it does `reports/`. Yahoo no longer gives new apps access to its fantasy API, which is why this uses a browser. **Check Yahoo's and Basketball-Reference's terms before running it: both are read by automation.**
+Each move has to help under two separate projections, one of which strips out shooting luck. Only the sign-in cookies for Yahoo or ESPN are saved, in `data/session.json`, which Git ignores, as it does `reports/`. Yahoo no longer gives new apps access to its fantasy API, so it is read through a browser; ESPN is read through its unofficial API. **Check Yahoo's or ESPN's and Basketball-Reference's terms before running it: they are read by automation.**
 
 ## Limits
 
 - Week-to-week swings are estimated, not measured, so trust the order of the moves more than the decimals.
 - The chance that a manager accepts a trade is a guess.
-- News comes from Yahoo's player notes. The daily job doesn't search the web.
+- News comes from Yahoo's player notes, so ESPN leagues get injury tags but no news. The daily job doesn't search the web.
+- ESPN support is new and has only been tested on a made-up league with real player stats. If something looks off, open an issue.
+- ESPN can change its unofficial API at any time.

@@ -1,4 +1,4 @@
-"""Yahoo fantasy basketball helper. Run `login` once, then `sync` before anything else."""
+"""Fantasy basketball helper for Yahoo and ESPN leagues. Run `login` once, then `sync` before anything else."""
 import argparse
 import contextlib
 import io
@@ -154,7 +154,7 @@ def write_up(lg, data, report, today):
 
 
 def daily(saved):
-    """Sync (or use the saved data), work out today's moves, have the AI write them up, save the dashboard and reports/<date>.md. Changes nothing on Yahoo."""
+    """Sync (or use the saved data), work out today's moves, have the AI write them up, save the dashboard and reports/<date>.md. Changes nothing in your league."""
     if saved:
         data = json.loads(browser.DATA.read_text("utf-8"))
         lg = League(data, CFG)
@@ -191,12 +191,12 @@ def check_lineup(force):
     data["status"] = [adds if adds and "player adds" in s else s for s in data["status"]]
     data["matchup"] = m = fresh or m
     if not m:
-        raise SystemExit("Yahoo's matchup page or ESPN's schedule couldn't be read, so the lineup wasn't checked.")
+        raise SystemExit("This week's matchup or the NBA schedule couldn't be read, so the lineup wasn't checked.")
     status = {key(p["name"]): p["status"] for p in data["lineup"]}
     for p in mine:
         p["status"] = status.get(key(p["name"]), p["status"])
     dashboard.write(browser.DATA, data)
-    for line in pregame.problems(data["lineup"], m["games"], now.date().isoformat(), now, CFG["slots"]):
+    for line in pregame.problems(data["lineup"], m["games"], now.date().isoformat(), now, data.get("slots", CFG["slots"])):
         print(line)
     lg = League(data, CFG)
     dashboard.save(lg, data, dashboard.last_written())
@@ -205,16 +205,16 @@ def check_lineup(force):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("login", help="sign in to Yahoo in a Chrome window").add_argument("--server", help="also copy the session there, user@host:folder")
-    sub.add_parser("daily", help="sync and write today's report").add_argument("--saved", action="store_true", help="write it again from the saved data, without Yahoo")
+    sub.add_parser("login", help="sign in to Yahoo or ESPN in a Chrome window").add_argument("--server", help="also copy the session there, user@host:folder")
+    sub.add_parser("daily", help="sync and write today's report").add_argument("--saved", action="store_true", help="write it again from the saved data, without your league site")
     sub.add_parser("sync", help="download the league and Basketball-Reference stats")
     sub.add_parser("report", help="team, waiver moves and trades")
     sub.add_parser("scout", help="every team's strengths, weaknesses and habits so far")
-    sub.add_parser("rebuild", help="rebuild the dashboard from saved data, without Yahoo or the AI")
+    sub.add_parser("rebuild", help="rebuild the dashboard from saved data, without your league site or the AI")
     sub.add_parser("week", help="this week's matchup and the best use of your adds")
     sub.add_parser("waivers")
     sub.add_parser("trades")
-    sub.add_parser("lineup", help="show today's lineup").add_argument("--apply", action="store_true", help="press Start Active Players first")
+    sub.add_parser("lineup", help="show today's lineup").add_argument("--apply", action="store_true", help="press Start Active Players first (Yahoo only)")
     sub.add_parser("pregame", help="lineup problems, if one of your players tips off soon").add_argument("--force", action="store_true", help="check whatever the time")
     w = sub.add_parser("web", help="serve the dashboard")
     w.add_argument("--host", default="127.0.0.1")

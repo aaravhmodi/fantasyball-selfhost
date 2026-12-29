@@ -1,4 +1,4 @@
-"""Builds the data behind the web page, and serves it. Nothing here talks to Yahoo.
+"""Builds the data behind the web page, and serves it. Nothing here talks to Yahoo or ESPN.
 The only thing the page can change is your list of untouchable players."""
 import json
 import math
@@ -33,6 +33,22 @@ def write(path, data):
     tmp = path.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False), "utf-8")
     tmp.replace(path)
+
+
+def page(cfg):
+    """index.html is written for Yahoo; reword it for an ESPN league."""
+    html = PAGE.read_text("utf-8")
+    if cfg.get("platform") == "espn":
+        for old, new in (
+                ("sports.yahoo.com/nba/players/${encodeURIComponent(id)}/news/", "www.espn.com/nba/player/_/id/${encodeURIComponent(id)}"),
+                (" The one thing it may press is Yahoo's own Start Active Players button, and only when asked.", ""),
+                ("through a signed-in browser (Yahoo no longer gives new apps its API)", "through its unofficial API"),
+                (" and player news. Only", ". Only"),
+                ("so news is only Yahoo's player notes", "and ESPN leagues get no player news here"),
+                ("The models know nothing beyond Yahoo's notes", "The models read no news"),
+                ("Yahoo", "ESPN")):
+            html = html.replace(old, new)
+    return html.encode()
 
 
 def rnd(xs, n=4):
@@ -234,14 +250,14 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def do_GET(self):  # only these four addresses exist, so the Yahoo session file can never be served
+    def do_GET(self):  # only these four addresses exist, so the sign-in session file can never be served
         url = urlparse(self.path)
         if url.path == "/":
-            self.reply(PAGE.read_bytes(), "text/html")
+            self.reply(page(config()), "text/html")
         elif url.path == "/health":
             self.reply({"ok": True, "data": DASH.exists()})
         elif url.path == "/api/dashboard":
-            self.reply(DASH.read_bytes()) if DASH.exists() else self.reply({"error": "No data yet. Sign in to Yahoo, then wait for the daily run."}, code=404)
+            self.reply(DASH.read_bytes()) if DASH.exists() else self.reply({"error": "No data yet. Run fantasy.py login, then fantasy.py daily."}, code=404)
         elif url.path == "/api/check":
             self.check(parse_qs(url.query))
         else:
